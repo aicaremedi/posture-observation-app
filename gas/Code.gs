@@ -9,14 +9,16 @@
  *  - システム管理API（法人・事業所の発行/停止/パスワード再発行）
  *  - Google Driveへの自動保存（法人/事業所/利用者/カテゴリ別フォルダ）
  *  - 評価表ページ配信（?page=report&fid=..&user=..&key=..）
- *  - cleanupOldVideos: 90日より古い動画の自動削除（日次トリガー）
+ *  - cleanupOldVideos: 1年より古い動画の自動削除（日次トリガー）
  *
  * 管理DB: マイドライブ >「姿勢観察アプリデータ」>「_システム管理」スプレッドシート
  *   - 法人シート / 事業所シート / 設定シート（システム管理者パスワード）
  */
 
 const ROOT_FOLDER_NAME = '姿勢観察アプリデータ';
-const VIDEO_RETENTION_DAYS = 90;
+const VIDEO_RETENTION_DAYS = 365;
+const VIDEO_MIME_TYPES = ['video/webm', 'video/mp4', 'video/quicktime'];
+const MAX_VIEW_BYTES = 30 * 1024 * 1024;
 const SYSTEM_SS_NAME = '_システム管理';
 const TOKEN_SALT = 'posture-app-token-v2';
 
@@ -674,7 +676,7 @@ function corpGetFileData(p, ctx) {
   if (!isInsideFolder(file, folder)) {
     return { status: 'error', message: 'アクセスできないファイルです' };
   }
-  if (file.getSize() > 25 * 1024 * 1024) {
+  if (file.getSize() > MAX_VIEW_BYTES) {
     return { status: 'error', message: 'ファイルが大きすぎます', url: file.getUrl() };
   }
   const blob = file.getBlob();
@@ -770,13 +772,17 @@ function apiSaveFile(p, ctx) {
   const userFolder = getOrCreateFolderIn(ctx.folder, String(p.user || '未設定'));
   const categoryFolder = getOrCreateFolderIn(userFolder, categoryFromTemplate(p.template));
 
+  // 端末は返事が届かなかった記録を送り直すため、同じ名前があれば二重に作らない
+  const existing = categoryFolder.getFilesByName(p.filename);
+  if (existing.hasNext()) return { status: 'ok', fileUrl: existing.next().getUrl(), existed: true };
+
   const bytes = Utilities.base64Decode(p.dataBase64);
   const blob = Utilities.newBlob(bytes, p.mimeType, p.filename);
   const file = categoryFolder.createFile(blob);
 
   var skeletonUrl = null;
   if (p.skeleton) {
-    const jsonName = p.filename.replace(/\.(png|webm)$/, '') + '_skeleton.json';
+    const jsonName = p.filename.replace(/\.[a-z0-9]+$/, '') + '_skeleton.json';
     const jsonBlob = Utilities.newBlob(JSON.stringify(p.skeleton, null, 2), 'application/json', jsonName);
     skeletonUrl = categoryFolder.createFile(jsonBlob).getUrl();
   }
@@ -829,7 +835,7 @@ function listRecordsIn(facilityFolder, user) {
   if (!uit.hasNext()) return [];
   const userFolder = uit.next();
 
-  const categories = ['姿勢観察', '動作観察', '簡易検査', 'セラピスト助言'];
+  const categories = ['写真', '動画', '姿勢観察', '動作観察', '簡易検査', 'その他', 'セラピスト助言'];
   const records = [];
   categories.forEach(function(cat) {
     const cit = userFolder.getFoldersByName(cat);
@@ -853,7 +859,7 @@ function apiGetFileData(p, ctx) {
   if (!isInsideFolder(file, ctx.folder)) {
     return { status: 'error', message: 'アクセスできないファイルです' };
   }
-  if (file.getSize() > 25 * 1024 * 1024) {
+  if (file.getSize() > MAX_VIEW_BYTES) {
     return { status: 'error', message: 'ファイルが大きすぎます。Google Driveで直接開いてください。', url: file.getUrl() };
   }
   const blob = file.getBlob();
@@ -911,7 +917,7 @@ function renderReport(fid, user, key) {
   // 最新の写真 最大6枚
   var imgHtml = '';
   listRecordsIn(facilityFolder, user)
-    .filter(function(r) { return r.mimeType === 'image/png'; })
+    .filter(function(r) { return r.mimeType === 'image/png' || r.mimeType === 'image/jpeg'; })
     .slice(0, 6)
     .forEach(function(r) {
       try {
@@ -919,7 +925,7 @@ function renderReport(fid, user, key) {
         const b64 = Utilities.base64Encode(f.getBlob().getBytes());
         const d = new Date(r.date);
         const dateStr = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
-        imgHtml += '<div class="photo"><img src="data:image/png;base64,' + b64 + '">' +
+        imgHtml += '<div class="photo"><img src="data:' + r.mimeType + ';base64,' + b64 + '">' +
           '<div class="cap">' + escapeHtml(r.category) + ' ─ ' + dateStr + '</div></div>';
       } catch (err) { /* 1枚の失敗で全体を止めない */ }
     });
@@ -1002,11 +1008,13 @@ function cleanupOldVideos() {
 
 function cleanupFolderRecursive(folder, cutoff) {
   var deleted = 0;
-  const files = folder.getFilesByType('video/webm');
-  while (files.hasNext()) {
-    const file = files.next();
-    if (file.getDateCreated() < cutoff) { file.setTrashed(true); deleted++; }
-  }
+  VIDEO_MIME_TYPES.forEach(function(type) {
+    const files = folder.getFilesByType(type);
+    while (files.hasNext()) {
+      const file = files.next();
+      if (file.getDateCreated() < cutoff) { file.setTrashed(true); deleted++; }
+    }
+  });
   const subFolders = folder.getFolders();
   while (subFolders.hasNext()) {
     deleted += cleanupFolderRecursive(subFolders.next(), cutoff);
@@ -1036,6 +1044,7 @@ function getOrCreateSpreadsheet(folder, name) {
 
 function categoryFromTemplate(code) {
   if (!code) return 'その他';
+  if (code === '写真' || code === '動画') return code;
   if (code.indexOf('A') === 0) return '姿勢観察';
   if (code.indexOf('B') === 0) return '動作観察';
   if (code.indexOf('C') === 0) return '簡易検査';
