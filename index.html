@@ -90,6 +90,7 @@ body {
 .home-tile.video { background: var(--danger); }
 .home-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .home-more button {
+  word-break: keep-all;
   min-height: 52px;
   padding: 8px 10px;
   border: 1px solid rgba(255,255,255,0.25);
@@ -1027,8 +1028,8 @@ body {
     <button class="pending-bar" id="pendingBar" onclick="sendPending(true)"></button>
     <div class="home-more">
       <button onclick="openHistory()">🗂 記録を見る</button>
-      <button onclick="startCaptureFlow()">🦴 棒人間・検査</button>
-      <button id="loadVideoBtn">📂 動画に棒人間</button>
+      <button onclick="startCaptureFlow()">🦴 骨格ライン<wbr>・検査</button>
+      <button id="loadVideoBtn">📂 動画に<wbr>骨格ライン</button>
       <button onclick="openAccountModal()">🏢 アカウント</button>
       <button class="wide" onclick="requireUser(openReportSettings)">👪 ご家族向けの評価表</button>
     </div>
@@ -1042,7 +1043,7 @@ body {
 <div id="templateScreen" class="screen">
   <div class="screen-header">
     <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
-    <div class="screen-title">棒人間・検査の種類を選ぶ</div>
+    <div class="screen-title">骨格ライン・検査の種類を選ぶ</div>
   </div>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="posture" onclick="switchTab(this)">姿勢観察</button>
@@ -1067,7 +1068,7 @@ body {
   </div>
 
   <div class="overlay-controls">
-    <div class="ov-item"><button class="ov-btn active" id="toggleSkeleton" onclick="toggleSkeletonDisplay()">🦴</button>棒人間</div>
+    <div class="ov-item"><button class="ov-btn active" id="toggleSkeleton" onclick="toggleSkeletonDisplay()">🦴</button>骨格ライン</div>
     <div class="ov-item"><button class="ov-btn" id="toggleAngles" onclick="toggleAngles()">📐</button>角度</div>
     <div class="ov-item"><button class="ov-btn" id="toggleSkeletonOnly" onclick="toggleSkeletonOnly()">👤</button>映像を隠す</div>
     <div class="ov-item"><button class="ov-btn" id="switchCameraBtn" onclick="switchCamera()">🔄</button>前後</div>
@@ -1599,8 +1600,8 @@ function initPose() {
     return;
   }
   if (typeof Pose === 'undefined') {
-    document.getElementById('captureStatus').textContent = '棒人間なしで撮れます';
-    showToast('棒人間の部品を読み込めませんでした。写真と動画はこのまま撮れます');
+    document.getElementById('captureStatus').textContent = '骨格ラインなしで撮れます';
+    showToast('骨格ラインの部品を読み込めませんでした。写真と動画はこのまま撮れます');
     return;
   }
 
