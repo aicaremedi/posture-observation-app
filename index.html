@@ -100,6 +100,7 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+.home-more .wide { grid-column: 1 / -1; }
 .home-tile:active, .home-more button:active, .home-user:active { transform: scale(0.98); }
 .pending-bar {
   display: none;
@@ -846,6 +847,121 @@ body {
 }
 .cloud-toggle.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+/* ===== REPORT SETTINGS SCREEN ===== */
+#reportScreen { background: var(--gray-50); color: var(--gray-800); }
+.report-body { flex: 1; overflow-y: auto; padding: 16px; }
+.report-body > * { max-width: 640px; margin: 0 auto 14px; }
+.report-summary {
+  background: var(--primary-light);
+  color: #1e3a8a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.report-section {
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  padding: 14px;
+}
+.report-section h3 { font-size: 1rem; margin-bottom: 10px; }
+.report-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.report-modes button {
+  border: 2px solid var(--gray-200);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--gray-800);
+  min-height: 48px;
+  padding: 6px 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-modes button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.report-hint { font-size: 0.82rem; color: var(--gray-600); margin-top: 10px; line-height: 1.6; }
+.report-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
+.report-pick {
+  position: relative;
+  width: 100%;
+  border: 3px solid var(--gray-200);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--gray-800);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.report-pick.picked { border-color: var(--primary); background: var(--primary-light); }
+.report-pick .mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #9ca3af;
+  border-radius: 50%;
+  background: #fff;
+  color: transparent;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.report-pick.picked .mark { background: var(--primary); border-color: var(--primary); color: #fff; }
+.report-photo .report-pick { overflow: hidden; }
+.report-photo .mark { position: absolute; top: 6px; right: 6px; }
+.report-photo .thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--gray-100);
+  font-size: 1.8rem;
+}
+.report-photo .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.report-photo .when { font-size: 0.75rem; padding: 5px 6px; line-height: 1.4; }
+.report-photo .zoom, .report-more {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: var(--gray-100);
+  color: var(--gray-800);
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-height: 36px;
+  margin-top: 5px;
+  cursor: pointer;
+}
+.report-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.report-rows .report-pick { display: flex; gap: 10px; align-items: center; padding: 10px; font-size: 0.88rem; line-height: 1.5; }
+.report-rows .row-date { font-size: 0.76rem; color: var(--gray-600); }
+.report-rows .row-text { overflow-wrap: anywhere; }
+.report-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fff;
+  border-top: 1px solid var(--gray-200);
+}
+.report-bar button {
+  border: none;
+  border-radius: 12px;
+  background: var(--gray-100);
+  color: var(--gray-800);
+  min-height: 46px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-bar .report-save { grid-column: 1 / -1; background: var(--primary); color: #fff; font-size: 1rem; }
+.report-bar button:disabled { background: var(--gray-200); color: var(--gray-600); }
+@media (max-height: 480px) {
+  .report-bar { grid-template-columns: repeat(3, 1fr); padding: 8px 16px; }
+  .report-bar .report-save { grid-column: auto; font-size: 0.9rem; }
+}
+
 /* ===== TOAST ===== */
 .toast {
   position: fixed;
@@ -914,6 +1030,7 @@ body {
       <button onclick="startCaptureFlow()">🦴 棒人間・検査</button>
       <button id="loadVideoBtn">📂 動画に棒人間</button>
       <button onclick="openAccountModal()">🏢 アカウント</button>
+      <button class="wide" onclick="requireUser(openReportSettings)">👪 ご家族向けの評価表</button>
     </div>
   </div>
   <input type="file" id="videoFileInput" accept="video/*" style="display:none">
@@ -1064,6 +1181,20 @@ body {
   </div>
 </div>
 
+<!-- ===== REPORT SETTINGS SCREEN ===== -->
+<div id="reportScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="closeReportSettings()">←</button>
+    <div class="screen-title" id="reportTitle"></div>
+  </div>
+  <div class="report-body" id="reportBody"></div>
+  <div class="report-bar">
+    <button class="report-save" id="reportSaveBtn" onclick="saveReportSettings()"></button>
+    <button id="reportViewBtn" onclick="openReportPage()">見える画面を確かめる</button>
+    <button id="reportQrBtn" onclick="showReportQr()">QRコードを出す</button>
+  </div>
+</div>
+
 <!-- ===== ACCOUNT MODAL ===== -->
 <div class="modal-overlay" id="accountModal">
   <div class="modal-box">
@@ -1100,7 +1231,7 @@ body {
     <div class="modal-hint">利用者リストは施設の保存先（Google Drive）と自動で同期されます。</div>
     <div class="modal-actions">
       <button class="modal-cancel" onclick="closeUserModal()">閉じる</button>
-      <button class="modal-save" onclick="showReportQr()">📱 評価表QR</button>
+      <button class="modal-save" onclick="openReportFromUserModal()">👪 評価表</button>
     </div>
   </div>
 </div>
@@ -1110,10 +1241,10 @@ body {
   <div class="modal-box" style="text-align:center;">
     <h3 id="qrTitle">評価表QRコード</h3>
     <div id="qrCodeBox"></div>
-    <div class="modal-hint">このQRコードを読み込むと、ご家族・ケアマネジャーが評価表（写真・助言・測定値）を閲覧できます。QRを知っている方のみアクセス可能です。</div>
+    <div class="modal-hint">このQRコードを読み込むと、ご家族・ケアマネジャーが評価表を見られます。見えるのは、この方について選んだものだけです。渡したあとに選び直すと、同じQRコードで見える中身も変わります。</div>
     <div class="modal-actions">
       <button class="modal-cancel" onclick="document.getElementById('qrModal').classList.remove('visible')">閉じる</button>
-      <button class="modal-save" onclick="openReportUrl()">ページを開く</button>
+      <button class="modal-save" onclick="openReportPage()">ページを開く</button>
     </div>
   </div>
 </div>
@@ -2509,28 +2640,271 @@ function startCaptureFlow() {
   requireUser(() => showScreen('templateScreen'));
 }
 
-// ===== 評価表QRコード =====
-function showReportQr() {
+// ===== 評価表に載せるもの（利用者ごとに決める） =====
+const REPORT_KINDS = {
+  photo: { title: '📷 写真', name: '写真', unit: '枚' },
+  advice: { title: '💬 セラピストの助言', name: '助言', unit: '件' },
+  measure: { title: '📊 測定値', name: '測定値', unit: '件' },
+};
+const REPORT_MODES = { none: '載せない', pick: '選んで載せる', auto: '新しいものを自動で' };
+const REPORT_PHOTO_PAGE = 12;
+const THUMBNAILS_PER_CALL = 6;
+
+let report = null;
+
+function openReportFromUserModal() {
+  if (!getCurrentUser()) { showToast('利用者を選択してください'); return; }
+  closeUserModal();
+  openReportSettings();
+}
+
+async function openReportSettings() {
   const user = getCurrentUser();
-  if (!user) { showToast('利用者を選択してください'); return; }
+  const body = document.getElementById('reportBody');
+  const current = report = { user: user.name, ready: false, shownPhotos: REPORT_PHOTO_PAGE, thumbnails: {} };
+
+  document.getElementById('reportTitle').textContent = `${user.name} さんの評価表`;
+  body.innerHTML = '<div class="history-empty">読み込み中...</div>';
+  updateReportBar();
+  showScreen('reportScreen');
+
+  try {
+    if (!user.token) await gasCall({ action: 'addUser', name: user.name });
+    const info = await gasCall({ action: 'getReportInfo', user: user.name });
+    saveLocalUsers(getLocalUsers().map(u => u.name === user.name ? { ...u, token: info.token } : u));
+    if (report !== current) return;
+    Object.assign(report, {
+      ready: true, settings: info.settings, items: info.items,
+      autoCount: info.autoCount, pickMax: info.pickMax,
+      saved: JSON.stringify(info.settings),
+    });
+    let unsent = 0;
+    try { unsent = (await pendingRecords()).filter(r => r.user === user.name).length; } catch (e) { console.error('DB error:', e); }
+    if (report !== current) return;
+    renderReportSettings(unsent);
+  } catch (err) {
+    console.error('Report info error:', err);
+    if (report !== current) return;
+    body.innerHTML = '<div class="history-empty">読み込めませんでした。電波を確かめて、もう一度開いてください。</div>';
+  }
+}
+
+function reportChanged() {
+  return !!report && report.ready && JSON.stringify(report.settings) !== report.saved;
+}
+
+function closeReportSettings() {
+  if (reportChanged() && !confirm('変えた内容はまだ決めていません。捨てて戻りますか？')) return;
+  report = null;
+  showScreen('homeScreen');
+}
+
+function renderReportSettings(unsent) {
+  const body = document.getElementById('reportBody');
+  body.innerHTML = '<div class="report-summary" id="reportSummary"></div>' +
+    (unsent ? `<div class="report-hint">まだ送れていない記録が${unsent}件あります。写真は、送り終わるとここに出ます。</div>` : '') +
+    Object.keys(REPORT_KINDS).map(kind => `<div class="report-section" id="report-${kind}"></div>`).join('');
+  Object.keys(REPORT_KINDS).forEach(renderReportSection);
+  updateReportBar();
+}
+
+function renderReportSection(kind) {
+  const section = document.getElementById(`report-${kind}`);
+  const { title, name, unit } = REPORT_KINDS[kind];
+  const { mode } = report.settings[kind];
+  const items = report.items[kind];
+
+  section.innerHTML = `<h3>${title}</h3><div class="report-modes">` +
+    Object.entries(REPORT_MODES).map(([value, label]) =>
+      `<button aria-pressed="${value === mode}" onclick="setReportMode('${kind}','${value}')">${label}</button>`).join('') +
+    '</div>';
+
+  const hint = document.createElement('div');
+  hint.className = 'report-hint';
+  if (mode === 'none') {
+    hint.textContent = `${name}は、ご家族には見えません。`;
+  } else if (mode === 'auto') {
+    hint.textContent = `新しい順に${report.autoCount[kind]}${unit}が、いつも載ります。これから保存するものも、確かめる前にそのまま見えます。`;
+  } else if (items.length === 0) {
+    hint.textContent = `保存先に、この方の${name}はまだありません。`;
+  } else {
+    hint.textContent = `載せるものを押して選びます（${report.pickMax[kind]}${unit}まで）。`;
+  }
+  section.appendChild(hint);
+  if (mode !== 'pick' || items.length === 0) return;
+
+  if (kind === 'photo') renderReportPhotos(section);
+  else renderReportRows(section, kind);
+}
+
+function reportPickButton(kind, item, inner) {
+  const btn = document.createElement('button');
+  btn.className = 'report-pick';
+  btn.innerHTML = inner + '<span class="mark">✓</span>';
+  const show = () => {
+    const on = report.settings[kind].picked.includes(item.key);
+    btn.classList.toggle('picked', on);
+    btn.setAttribute('aria-pressed', on);
+  };
+  btn.onclick = () => { toggleReportPick(kind, item.key); show(); };
+  show();
+  return btn;
+}
+
+function renderReportPhotos(section) {
+  const grid = document.createElement('div');
+  grid.className = 'report-photos';
+  section.appendChild(grid);
+
+  const more = document.createElement('button');
+  more.className = 'report-more';
+  more.textContent = 'もっと前の写真を出す';
+  more.onclick = () => {
+    const from = report.shownPhotos;
+    report.shownPhotos += REPORT_PHOTO_PAGE;
+    addTiles(from);
+  };
+  section.appendChild(more);
+
+  const addTiles = (from) => {
+    const items = report.items.photo.slice(from, report.shownPhotos);
+    items.forEach(item => {
+      const tile = document.createElement('div');
+      tile.className = 'report-photo';
+      tile.appendChild(reportPickButton('photo', item,
+        `<span class="thumb" data-key="${escapeHtml(item.key)}">🖼</span>` +
+        `<div class="when">${escapeHtml(item.date)}<br>${escapeHtml(item.category)}</div>`));
+      const zoom = document.createElement('button');
+      zoom.className = 'zoom';
+      zoom.textContent = '大きく見る';
+      zoom.onclick = () => viewCloudFile({ id: item.key, name: item.date });
+      tile.appendChild(zoom);
+      grid.appendChild(tile);
+    });
+    more.style.display = report.items.photo.length > report.shownPhotos ? '' : 'none';
+    loadReportThumbnails(items.map(item => item.key));
+  };
+  addTiles(0);
+}
+
+function renderReportRows(section, kind) {
+  const list = document.createElement('div');
+  list.className = 'report-rows';
+  report.items[kind].forEach(item => {
+    const [date, ...rest] = item.cells;
+    const text = rest.filter(Boolean).map(escapeHtml).join('　');
+    list.appendChild(reportPickButton(kind, item,
+      `<div style="flex:1;min-width:0;"><div class="row-date">${escapeHtml(date)}</div><div class="row-text">${text}</div></div>`));
+  });
+  section.appendChild(list);
+}
+
+async function loadReportThumbnails(keys) {
+  const current = report;
+  const show = () => {
+    if (report !== current) return;
+    document.querySelectorAll('#report-photo .thumb').forEach(box => {
+      const src = current.thumbnails[box.dataset.key];
+      if (!src || box.querySelector('img')) return;
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      box.textContent = '';
+      box.appendChild(img);
+    });
+  };
+  show();
+  const missing = keys.filter(key => !current.thumbnails[key]);
+  const calls = [];
+  for (let i = 0; i < missing.length; i += THUMBNAILS_PER_CALL) {
+    calls.push(gasCall({ action: 'getThumbnails', fileIds: missing.slice(i, i + THUMBNAILS_PER_CALL) })
+      .then(result => { Object.assign(current.thumbnails, result.thumbnails); show(); })
+      .catch(err => console.error('Thumbnail error:', err)));
+  }
+  await Promise.all(calls);
+}
+
+function setReportMode(kind, mode) {
+  report.settings[kind].mode = mode;
+  renderReportSection(kind);
+  updateReportBar();
+}
+
+function toggleReportPick(kind, key) {
+  const setting = report.settings[kind];
+  if (setting.picked.includes(key)) {
+    setting.picked = setting.picked.filter(k => k !== key);
+  } else if (setting.picked.length >= report.pickMax[kind]) {
+    const { name, unit } = REPORT_KINDS[kind];
+    showToast(`${name}は${report.pickMax[kind]}${unit}までです。ほかを外してから選んでください`);
+  } else {
+    // 選んだ順ではなく一覧の順にそろえ、同じ中身を「変えた」と見なさない
+    const chosen = new Set([...setting.picked, key]);
+    setting.picked = report.items[kind].map(item => item.key).filter(k => chosen.has(k));
+  }
+  updateReportBar();
+}
+
+function updateReportBar() {
+  const ready = !!report && report.ready;
+  const changed = reportChanged();
+  const save = document.getElementById('reportSaveBtn');
+  save.disabled = !changed || report.saving;
+  save.textContent = ready && report.saving ? '保存しています...' : (ready && !changed ? '決めた内容は保存ずみです' : 'この内容で決める');
+  document.getElementById('reportViewBtn').disabled = !ready;
+  document.getElementById('reportQrBtn').disabled = !ready;
+  if (!ready) return;
+
+  const parts = Object.entries(REPORT_KINDS).map(([kind, { name, unit }]) => {
+    const { mode, picked } = report.settings[kind];
+    if (mode === 'auto') return `${name}は新しい${report.autoCount[kind]}${unit}`;
+    return mode === 'pick' && picked.length ? `${name}${picked.length}${unit}` : '';
+  }).filter(Boolean);
+  document.getElementById('reportSummary').textContent = parts.length
+    ? `載せるもの：${parts.join('、')}`
+    : 'いまは何も載せません。ご家族が開いても、記録は見えません。';
+}
+
+async function saveReportSettings() {
+  if (!reportChanged() || report.saving) return;
+  const current = report;
+  const snapshot = JSON.stringify(current.settings);
+  current.saving = true;
+  updateReportBar();
+  try {
+    await gasCall({ action: 'saveReportSettings', user: current.user, settings: JSON.parse(snapshot) });
+    current.saved = snapshot;
+    showToast(`${current.user} さんの評価表を決めました ✓`);
+  } catch (err) {
+    console.error('Report save error:', err);
+    if (getSession()) showToast('保存できませんでした。電波を確かめて、もう一度押してください');
+  } finally {
+    current.saving = false;
+    if (report) updateReportBar();
+  }
+}
+
+function reportUrl() {
+  if (reportChanged()) { showToast('先に「この内容で決める」を押してください'); return null; }
+  const user = getCurrentUser();
   const session = getSession();
-  if (!session) { showScreen('loginScreen'); return; }
-  if (!user.token) { showToast('この利用者は未同期です。通信できる状態で利用者を追加し直してください'); return; }
+  if (!user || !user.token || !session) { showToast('評価表を開けませんでした。もう一度開き直してください'); return null; }
+  return `${GAS_URL}?page=report&fid=${encodeURIComponent(session.facilityId)}&user=${encodeURIComponent(user.name)}&key=${user.token}`;
+}
 
-  const url = `${GAS_URL}?page=report&fid=${encodeURIComponent(session.facilityId)}&user=${encodeURIComponent(user.name)}&key=${user.token}`;
-  state.reportUrl = url;
+function openReportPage() {
+  const url = reportUrl();
+  if (url) window.open(url, '_blank');
+}
 
-  document.getElementById('qrTitle').textContent = `${user.name} さんの評価表QR`;
+function showReportQr() {
+  const url = reportUrl();
+  if (!url) return;
+  document.getElementById('qrTitle').textContent = `${getCurrentUser().name} さんの評価表QR`;
   const box = document.getElementById('qrCodeBox');
   box.innerHTML = '';
   new QRCode(box, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
-
-  closeUserModal();
   document.getElementById('qrModal').classList.add('visible');
-}
-
-function openReportUrl() {
-  if (state.reportUrl) window.open(state.reportUrl, '_blank');
 }
 
 // ===== クラウド履歴 =====

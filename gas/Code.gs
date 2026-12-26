@@ -8,7 +8,7 @@
  *  - 事業所ログイン認証（事業所ID + パスワード → トークン発行）
  *  - システム管理API（法人・事業所の発行/停止/パスワード再発行）
  *  - Google Driveへの自動保存（法人/事業所/利用者/カテゴリ別フォルダ）
- *  - 評価表ページ配信（?page=report&fid=..&user=..&key=..）
+ *  - 評価表ページ配信（?page=report&fid=..&user=..&key=..）。載せるものは利用者ごとに事業所が決める
  *  - cleanupOldVideos: 1年より古い動画の自動削除（日次トリガー）
  *
  * 管理DB: マイドライブ >「姿勢観察アプリデータ」>「_システム管理」スプレッドシート
@@ -63,6 +63,9 @@ function doPost(e) {
       case 'saveFile': r = withFacility(p, apiSaveFile); break;
       case 'saveMeasurement': r = withFacility(p, apiSaveMeasurement); break;
       case 'saveAnnotation': r = withFacility(p, apiSaveAnnotation); break;
+      case 'getReportInfo': r = withFacility(p, apiGetReportInfo); break;
+      case 'saveReportSettings': r = withFacility(p, apiSaveReportSettings); break;
+      case 'getThumbnails': r = withFacility(p, apiGetThumbnails); break;
       default: r = { status: 'error', message: '不明なaction: ' + p.action };
     }
     return jsonOut(r);
@@ -736,8 +739,8 @@ function getUsersSheetIn(facilityFolder) {
   const ss = getOrCreateSpreadsheet(facilityFolder, '利用者一覧');
   const sheet = ss.getSheets()[0];
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['利用者名', 'トークン', '作成日']);
-    sheet.getRange(1, 1, 1, 3).setFontWeight('bold');
+    sheet.appendRow(['利用者名', 'トークン', '作成日', REPORT_SETTINGS_HEADER]);
+    sheet.getRange(1, 1, 1, 4).setFontWeight('bold');
   }
   return sheet;
 }
@@ -755,15 +758,23 @@ function apiAddUser(p, ctx) {
   const name = String(p.name || '').trim();
   if (!name) return { status: 'error', message: '利用者名が空です' };
 
-  const existing = apiListUsers(p, ctx).users;
-  for (var i = 0; i < existing.length; i++) {
-    if (existing[i].name === name) return { status: 'ok', user: existing[i], existed: true };
-  }
+  // 同時に登録されても、同じ利用者を2行作らない（2行になると評価表のリンクが合わなくなる）
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const existing = apiListUsers(p, ctx).users;
+    for (var i = 0; i < existing.length; i++) {
+      if (existing[i].name === name) return { status: 'ok', user: existing[i], existed: true };
+    }
 
-  const token = randomToken();
-  getUsersSheetIn(ctx.folder).appendRow([name, token, new Date()]);
-  getOrCreateFolderIn(ctx.folder, name);
-  return { status: 'ok', user: { name: name, token: token } };
+    const token = randomToken();
+    getUsersSheetIn(ctx.folder).appendRow([name, token, new Date()]);
+    SpreadsheetApp.flush();
+    getOrCreateFolderIn(ctx.folder, name);
+    return { status: 'ok', user: { name: name, token: token } };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ===== 記録の保存・取得（事業所スコープ） =====
@@ -830,6 +841,10 @@ function apiListRecords(p, ctx) {
 }
 
 function listRecordsIn(facilityFolder, user) {
+  return allRecordsIn(facilityFolder, user).slice(0, 100);
+}
+
+function allRecordsIn(facilityFolder, user) {
   if (!user) return [];
   const uit = facilityFolder.getFoldersByName(user);
   if (!uit.hasNext()) return [];
@@ -851,7 +866,7 @@ function listRecordsIn(facilityFolder, user) {
     }
   });
   records.sort(function(a, b) { return a.date < b.date ? 1 : -1; });
-  return records.slice(0, 100);
+  return records;
 }
 
 function apiGetFileData(p, ctx) {
@@ -886,6 +901,141 @@ function isInsideFolder(file, targetFolder) {
   return false;
 }
 
+// ===== 評価表に載せるもの（利用者ごとに事業所が決める） =====
+// 「利用者一覧」シートの4列目に保存する。まだ決めていない利用者の評価表には、何も載せない
+
+const REPORT_SETTINGS_HEADER = '評価表に載せるもの';
+const REPORT_SETTINGS_COLUMN = 4;
+const REPORT_KINDS = ['photo', 'advice', 'measure'];
+const REPORT_MODES = ['none', 'pick', 'auto']; // 載せない / 選んだものだけ / 新しいものを自動で
+const REPORT_AUTO_COUNT = { photo: 6, advice: 10, measure: 10 };
+const REPORT_PICK_MAX = { photo: 6, advice: 30, measure: 30 };
+const REPORT_LIST_MAX = 100;
+const THUMBNAILS_PER_CALL = 12;
+
+function parseReportSettings(source) {
+  var saved = source;
+  if (typeof source !== 'object') {
+    try { saved = JSON.parse(String(source || '{}')); } catch (err) { saved = {}; }
+  }
+  saved = saved || {};
+  const settings = {};
+  REPORT_KINDS.forEach(function(kind) {
+    const s = saved[kind] || {};
+    settings[kind] = {
+      mode: REPORT_MODES.indexOf(s.mode) >= 0 ? s.mode : 'none',
+      picked: Array.isArray(s.picked) ? s.picked.map(String) : []
+    };
+  });
+  return settings;
+}
+
+/** 載せる候補を新しい順に返す */
+function reportItems(facilityFolder, user, kind) {
+  if (kind === 'photo') {
+    return allRecordsIn(facilityFolder, user)
+      .filter(function(r) { return r.mimeType === 'image/png' || r.mimeType === 'image/jpeg'; })
+      .map(function(r) {
+        const taken = takenAt(r);
+        return {
+          key: r.id, name: r.name, category: r.category, mimeType: r.mimeType, time: taken.getTime(),
+          date: Utilities.formatDate(taken, 'Asia/Tokyo', 'yyyy/M/d H:mm')
+        };
+      })
+      .sort(function(a, b) { return b.time - a.time; });
+  }
+  const uit = facilityFolder.getFoldersByName(user);
+  if (!uit.hasNext()) return [];
+  const sheetName = (kind === 'advice') ? '助言記録' : '測定データ';
+  const columns = (kind === 'advice') ? [0, 2, 3] : [0, 1, 2, 3];
+  return readSheetRows(uit.next(), sheetName).map(function(row) {
+    const at = row.values[0];
+    return {
+      // 行番号は手直しでずれるため、日時と2つ目の列（種類・項目）で見分ける
+      key: (at && at.getTime ? at.getTime() : String(at)) + '|' + row.values[columns[1]],
+      cells: columns.map(function(c) { return row.shown[c]; })
+    };
+  });
+}
+
+/** 撮影した日時。電波がなく後から送られた写真は、保存日と撮影日が違うためファイル名から読む */
+function takenAt(record) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z/.exec(record.name);
+  return new Date(m ? m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z' : record.date);
+}
+
+function chooseReportItems(facilityFolder, user, kind, setting) {
+  if (setting.mode === 'none') return [];
+  const items = reportItems(facilityFolder, user, kind);
+  if (setting.mode === 'auto') return items.slice(0, REPORT_AUTO_COUNT[kind]);
+  return items
+    .filter(function(item) { return setting.picked.indexOf(item.key) >= 0; })
+    .slice(0, REPORT_PICK_MAX[kind]);
+}
+
+function findUserRow(sheet, user) {
+  const rows = sheetRows(sheet);
+  for (var i = 0; i < rows.length; i++) {
+    if (user && String(rows[i][0]) === user) return { index: i + 2, values: rows[i] };
+  }
+  return null;
+}
+
+function apiGetReportInfo(p, ctx) {
+  const user = String(p.user || '');
+  const row = findUserRow(getUsersSheetIn(ctx.folder), user);
+  if (!row) return { status: 'error', message: '利用者が見つかりません' };
+
+  const settings = parseReportSettings(row.values[REPORT_SETTINGS_COLUMN - 1]);
+  const items = {};
+  REPORT_KINDS.forEach(function(kind) {
+    const all = reportItems(ctx.folder, user, kind);
+    const picked = settings[kind].picked;
+    // 保存先から消された記録は、選んだ数に入れない
+    settings[kind].picked = picked.filter(function(key) {
+      return all.some(function(item) { return item.key === key; });
+    });
+    items[kind] = all.filter(function(item, i) {
+      return i < REPORT_LIST_MAX || picked.indexOf(item.key) >= 0;
+    });
+  });
+  return { status: 'ok', token: String(row.values[1]), settings: settings, items: items, autoCount: REPORT_AUTO_COUNT, pickMax: REPORT_PICK_MAX };
+}
+
+function apiSaveReportSettings(p, ctx) {
+  const settings = parseReportSettings(p.settings || {});
+  for (var i = 0; i < REPORT_KINDS.length; i++) {
+    if (settings[REPORT_KINDS[i]].picked.length > REPORT_PICK_MAX[REPORT_KINDS[i]]) {
+      return { status: 'error', message: '選べる数を超えています' };
+    }
+  }
+  const sheet = getUsersSheetIn(ctx.folder);
+  const row = findUserRow(sheet, String(p.user || ''));
+  if (!row) return { status: 'error', message: '利用者が見つかりません' };
+  sheet.getRange(1, REPORT_SETTINGS_COLUMN).setValue(REPORT_SETTINGS_HEADER).setFontWeight('bold');
+  sheet.getRange(row.index, REPORT_SETTINGS_COLUMN).setValue(JSON.stringify(settings));
+  return { status: 'ok' };
+}
+
+/** 選ぶ画面に並べる小さな写真。まだ作られていないものは返さない */
+function apiGetThumbnails(p, ctx) {
+  const thumbnails = {};
+  const allowedFolders = {};
+  (p.fileIds || []).slice(0, THUMBNAILS_PER_CALL).forEach(function(id) {
+    try {
+      const file = DriveApp.getFileById(String(id));
+      const parents = file.getParents();
+      if (!parents.hasNext()) return;
+      const parentId = parents.next().getId();
+      if (!allowedFolders.hasOwnProperty(parentId)) allowedFolders[parentId] = isInsideFolder(file, ctx.folder);
+      if (!allowedFolders[parentId]) return;
+      const blob = file.getThumbnail();
+      if (blob) thumbnails[id] = 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    } catch (err) { /* 1枚の失敗で全体を止めない */ }
+  });
+  return { status: 'ok', thumbnails: thumbnails };
+}
+
 // ===== 評価表ページ（家族・ケアマネ閲覧用） =====
 
 function renderReport(fid, user, key) {
@@ -905,43 +1055,38 @@ function renderReport(fid, user, key) {
   const facilityFolder = (scope === '法人') ? corpFolder : getOrCreateFolderIn(corpFolder, String(row[1]));
 
   // 利用者トークン検証
-  var valid = false;
-  sheetRows(getUsersSheetIn(facilityFolder)).forEach(function(r) {
-    if (String(r[0]) === user && String(r[1]) === key && key.length > 10) valid = true;
+  const userRow = findUserRow(getUsersSheetIn(facilityFolder), user);
+  if (!userRow || key.length <= 10 || String(userRow.values[1]) !== key) return invalid;
+
+  // 事業所が載せると決めたものだけを出す
+  const settings = parseReportSettings(userRow.values[REPORT_SETTINGS_COLUMN - 1]);
+  const chosen = {};
+  REPORT_KINDS.forEach(function(kind) {
+    chosen[kind] = chooseReportItems(facilityFolder, user, kind, settings[kind]);
   });
-  if (!valid) return invalid;
 
-  const uit = facilityFolder.getFoldersByName(user);
-  const userFolder = uit.hasNext() ? uit.next() : null;
-
-  // 最新の写真 最大6枚
   var imgHtml = '';
-  listRecordsIn(facilityFolder, user)
-    .filter(function(r) { return r.mimeType === 'image/png' || r.mimeType === 'image/jpeg'; })
-    .slice(0, 6)
-    .forEach(function(r) {
-      try {
-        const f = DriveApp.getFileById(r.id);
-        const b64 = Utilities.base64Encode(f.getBlob().getBytes());
-        const d = new Date(r.date);
-        const dateStr = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
-        imgHtml += '<div class="photo"><img src="data:' + r.mimeType + ';base64,' + b64 + '">' +
-          '<div class="cap">' + escapeHtml(r.category) + ' ─ ' + dateStr + '</div></div>';
-      } catch (err) { /* 1枚の失敗で全体を止めない */ }
-    });
-  if (!imgHtml) imgHtml = '<p class="empty">まだ写真がありません</p>';
-
-  var adviceHtml = '';
-  (userFolder ? readSheetRows(userFolder, '助言記録', 10) : []).forEach(function(r) {
-    adviceHtml += '<tr><td>' + escapeHtml(r[0]) + '</td><td>' + escapeHtml(r[2]) + '</td><td>' + escapeHtml(r[3]) + '</td></tr>';
+  chosen.photo.forEach(function(item) {
+    try {
+      const b64 = Utilities.base64Encode(DriveApp.getFileById(item.key).getBlob().getBytes());
+      imgHtml += '<div class="photo"><img src="data:' + item.mimeType + ';base64,' + b64 + '">' +
+        '<div class="cap">' + escapeHtml(item.category) + ' ─ ' + escapeHtml(item.date.split(' ')[0]) + '</div></div>';
+    } catch (err) { /* 1枚の失敗で全体を止めない */ }
   });
-  if (!adviceHtml) adviceHtml = '<tr><td colspan="3" class="empty">まだ助言がありません</td></tr>';
 
-  var measureHtml = '';
-  (userFolder ? readSheetRows(userFolder, '測定データ', 10) : []).forEach(function(r) {
-    measureHtml += '<tr><td>' + escapeHtml(r[0]) + '</td><td>' + escapeHtml(r[1]) + '</td><td>' + escapeHtml(r[2]) + '</td><td>' + escapeHtml(r[3]) + '</td></tr>';
-  });
-  if (!measureHtml) measureHtml = '<tr><td colspan="4" class="empty">まだ測定値がありません</td></tr>';
+  function card(title, body) { return '<div class="card"><h2>' + title + '</h2>' + body + '</div>'; }
+  function table(headers, items) {
+    return '<table><tr><th>' + headers.join('</th><th>') + '</th></tr>' +
+      items.map(function(item) {
+        return '<tr><td>' + item.cells.map(escapeHtml).join('</td><td>') + '</td></tr>';
+      }).join('') + '</table>';
+  }
+
+  var cards = '';
+  if (imgHtml) cards += card('📷 写真', '<div class="photos">' + imgHtml + '</div>');
+  if (chosen.advice.length) cards += card('💬 セラピストからの助言', table(['日時', '種類', 'コメント'], chosen.advice));
+  if (chosen.measure.length) cards += card('📊 測定値', table(['日時', '項目', '値', '補足'], chosen.measure));
+  if (!cards) cards = '<div class="card"><p class="empty">いま、お見せできる記録はありません。<br>くわしくは施設にお問い合わせください。</p></div>';
 
   const now = new Date();
   const html =
@@ -966,10 +1111,7 @@ function renderReport(fid, user, key) {
     '<div class="header"><h1>' + escapeHtml(user) + ' さんの評価表</h1><p>' +
     escapeHtml(String(row[1])) + ' ─ ' +
     now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate() + ' 時点</p></div>' +
-    '<div class="wrap">' +
-    '<div class="card"><h2>📷 最近の姿勢記録</h2><div class="photos">' + imgHtml + '</div></div>' +
-    '<div class="card"><h2>💬 セラピストからの助言</h2><table><tr><th>日時</th><th>テンプレート</th><th>コメント</th></tr>' + adviceHtml + '</table></div>' +
-    '<div class="card"><h2>📊 測定値の推移</h2><table><tr><th>日時</th><th>項目</th><th>値</th><th>補足</th></tr>' + measureHtml + '</table></div>' +
+    '<div class="wrap">' + cards +
     '</div><div class="footer">このページはQRコードを知っている方のみ閲覧できます</div>' +
     '</body></html>';
 
@@ -978,15 +1120,18 @@ function renderReport(fid, user, key) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 }
 
-function readSheetRows(userFolder, name, maxRows) {
+/** 利用者フォルダのシートを新しい順に読む（valuesは元の値、shownは画面に出す文字） */
+function readSheetRows(userFolder, name) {
   const it = userFolder.getFilesByName(name);
   if (!it.hasNext()) return [];
-  const ss = SpreadsheetApp.open(it.next());
-  const sheet = ss.getSheets()[0];
+  const sheet = SpreadsheetApp.open(it.next()).getSheets()[0];
   const last = sheet.getLastRow();
   if (last < 2) return [];
-  const start = Math.max(2, last - maxRows + 1);
-  return sheet.getRange(start, 1, last - start + 1, sheet.getLastColumn()).getDisplayValues().reverse();
+  const range = sheet.getRange(2, 1, last - 1, sheet.getLastColumn());
+  const shown = range.getDisplayValues();
+  return range.getValues().map(function(values, i) {
+    return { values: values, shown: shown[i] };
+  }).reverse();
 }
 
 function escapeHtml(s) {
