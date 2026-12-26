@@ -223,13 +223,19 @@ body {
   backdrop-filter: blur(8px);
 }
 .capture-header .back-btn { color: #fff; }
-.capture-header .screen-title { color: #fff; font-size: 0.95rem; }
+.capture-header .screen-title { color: #fff; font-size: 1.1rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.capture-header .screen-title small { display: block; font-size: 0.75rem; font-weight: 600; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .capture-status {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 0.8rem;
   padding: 4px 10px;
   border-radius: 12px;
   background: rgba(255,255,255,0.15);
+}
+@media (max-width: 480px) {
+  .capture-header .screen-title { font-size: 1rem; }
+  .capture-status { max-width: 108px; font-size: 0.72rem; line-height: 1.3; text-align: center; }
 }
 .capture-status.recording { background: var(--danger); animation: pulse 1s infinite; }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
@@ -407,10 +413,12 @@ body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
+  width: max-content;
   text-align: center;
   display: none;
 }
 .timer-overlay.visible { display: block; }
+.timer-overlay button { white-space: nowrap; }
 .timer-display {
   font-size: 3rem;
   font-weight: 800;
@@ -428,16 +436,55 @@ body {
 .timer-controls {
   margin-top: 12px;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: center;
 }
 .timer-btn {
-  padding: 8px 20px;
+  min-height: 44px;
+  padding: 8px 14px;
   border: none;
   border-radius: 20px;
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
+}
+.timer-count { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.timer-count:empty { display: none; }
+.count-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.timer-record {
+  display: none;
+  margin: 12px auto 0;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 24px;
+  background: #fbbf24;
+  color: #1f2937;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.timer-record.visible { display: block; }
+/* 横向きの低い画面では、撮影ボタンと重ならないよう左に寄せる */
+@media (max-height: 500px) {
+  .timer-overlay { top: 64px; left: 16px; transform: none; }
+  .timer-display { font-size: 2.2rem; }
+  .timer-controls, .timer-record { margin-top: 8px; }
+}
+.timer-overlay.no-clock .timer-display, .timer-overlay.no-clock .timer-controls { display: none; }
+/* 狭い画面では、2行のお名前とボタンが重ならないよう下げる */
+@media (max-width: 480px) {
+  .overlay-controls { top: 84px; }
+  .timer-overlay { top: 88px; }
 }
 .timer-start { background: var(--accent); color: #fff; }
 .timer-stop { background: var(--danger); color: #fff; }
@@ -462,7 +509,20 @@ body {
   max-height: 100%;
   object-fit: contain;
 }
-.result-for { padding: 12px 16px 0; background: #fff; font-weight: 700; text-align: center; }
+.result-for { padding: 12px 16px 0; background: #fff; font-weight: 700; text-align: center; font-size: 1.05rem; }
+.result-for strong { font-size: 1.3rem; }
+.result-for button {
+  margin-left: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 20px;
+  background: var(--gray-100);
+  color: var(--gray-800);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .result-actions {
   display: flex;
   gap: 12px;
@@ -710,6 +770,15 @@ body {
   font-size: 0.95rem;
 }
 .modal-hint { font-size: 0.75rem; color: var(--gray-600); margin-top: 4px; }
+.modal-field select { width: 100%; padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; background: #fff; color: var(--gray-800); }
+#measureModal .result-for { padding: 0 0 12px; }
+#measureModal .modal-field input { font-size: 1.1rem; }
+.measure-calc { min-height: 1.5em; font-weight: 700; }
+.modal-error { color: var(--danger); font-size: 0.9rem; font-weight: 700; }
+.same-name { display: none; margin-top: 12px; padding: 12px; border-radius: 10px; background: #fef3c7; color: #78350f; font-size: 0.9rem; font-weight: 600; }
+.same-name.visible { display: block; }
+.same-name button { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: none; border-radius: 8px; background: #fff; color: #78350f; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.same-name input { width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid #d97706; border-radius: 8px; font-size: 1rem; }
 .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
 .modal-actions button {
   flex: 1;
@@ -808,12 +877,15 @@ body {
 .user-add-row { display: flex; gap: 8px; margin-bottom: 4px; }
 .user-add-row input {
   flex: 1;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--gray-200);
   border-radius: 8px;
   font-size: 0.95rem;
 }
 .user-add-row button {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: none;
   border-radius: 8px;
   background: var(--accent);
@@ -1082,6 +1154,7 @@ body {
       <button class="timer-btn timer-start" id="timerStartBtn" onclick="toggleTimer()">開始</button>
       <button class="timer-btn timer-reset" onclick="resetTimer()">リセット</button>
     </div>
+    <button class="timer-record" id="timerRecordBtn" onclick="openMeasureForm(state.currentTemplate)"></button>
   </div>
 
   <div class="camera-fallback" id="cameraFallback">
@@ -1227,12 +1300,28 @@ body {
     <div class="user-list" id="userListBox"></div>
     <div class="user-add-row">
       <input type="text" id="newUserName" placeholder="新しい利用者名を入力">
-      <button onclick="addUserFromModal()">追加</button>
+      <button id="addUserBtn" onclick="addUserFromModal()">追加</button>
     </div>
+    <div class="same-name" id="sameNameBox"></div>
     <div class="modal-hint">利用者リストは施設の保存先（Google Drive）と自動で同期されます。</div>
     <div class="modal-actions">
       <button class="modal-cancel" onclick="closeUserModal()">閉じる</button>
       <button class="modal-save" onclick="openReportFromUserModal()">👪 評価表</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 検査・体重の結果を入れる ===== -->
+<div class="modal-overlay" id="measureModal">
+  <div class="modal-box">
+    <h3 id="measureTitle"></h3>
+    <div class="result-for" id="measureFor"></div>
+    <div id="measureFields"></div>
+    <div class="measure-calc" id="measureCalc"></div>
+    <div class="modal-error" id="measureError"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeMeasureForm()">やめる</button>
+      <button class="modal-save" id="measureSaveBtn" onclick="saveMeasure()">記録する</button>
     </div>
   </div>
 </div>
@@ -1295,9 +1384,9 @@ const state = {
   timerDuration: 0,
   // Auto count state (5STS/CS-30)
   autoCount: 0,
-  lastStandingState: null, // 'standing' | 'sitting'
-  hipYHistory: [],
-  countThreshold: 0,
+  sitStand: null, // 立ち座りを数える途中の様子
+  frameTime: 0,   // いま調べている一こまを映した時刻
+  measuredAt: null,
   simpleKind: null, // 'photo' | 'video'（かんたん撮影のとき）
   fileSource: false, // 読み込んだ動画を映しているとき true
   discardRecording: false,
@@ -1323,14 +1412,22 @@ const templates = {
     { code: 'B-5', name: 'その他の動作', desc: '階段昇降、リーチ動作、着座など自由記録。', accuracy: 'mid', guide: '動作全体が映るよう撮影してください', record: true },
   ],
   test: [
-    { code: 'C-1', name: '5回立ち上がりテスト（5STS）', desc: '椅子から5回連続立ち座り。12秒以上で転倒リスク高。', accuracy: 'high', timer: 'stopwatch', autoCount: true, targetCount: 5, guide: '側面から撮影。開始ボタンで計測開始。' },
-    { code: 'C-2', name: 'CS-30', desc: '30秒間に何回立ち座りできるか。自動カウント対応。', accuracy: 'high', timer: 'countdown', timerDuration: 30, autoCount: true, guide: '側面から撮影。30秒カウントダウンで計測。' },
-    { code: 'C-3', name: '開眼片脚立位テスト', desc: '片脚で最大60秒。15秒未満で転倒リスク高。', accuracy: 'high', timer: 'stopwatch', guide: '正面から撮影。計測開始後、片脚を上げてください。' },
-    { code: 'C-4', name: 'TUG', desc: '立ち上がり→3m歩行→ターン→着席。13.5秒以上で転倒リスク高。', accuracy: 'mid', timer: 'stopwatch', guide: '側面から撮影。椅子から立ち上がったら計測開始。' },
-    { code: 'C-5', name: '10m歩行テスト', desc: '10m歩行の所要時間。1.0m/秒未満で要注意。', accuracy: 'mid', timer: 'stopwatch', guide: 'タイマーで歩行時間を計測します。' },
-    { code: 'C-6', name: 'ファンクショナルリーチテスト', desc: '前方リーチ距離。15cm未満で転倒リスク高。', accuracy: 'mid', timer: 'none', guide: '側面から撮影。手首の移動を観察します。' },
-    { code: 'C-7', name: 'SPPB', desc: 'バランス+歩行+立ち上がりの総合テスト（12点満点）。', accuracy: 'mid', timer: 'stopwatch', guide: '各サブテストを順番に実施します。' },
-    { code: 'C-8', name: '体重測定（手入力）', desc: '体重を手入力で記録。BMI自動算出。', accuracy: 'none', timer: 'none', manualInput: true, guide: '' },
+    { code: 'C-1', name: '5回立ち上がりテスト（5STS）', desc: '椅子から5回続けて立ち座り。座った姿勢から始め、5回目に座るまでの時間。12秒以上は要注意。', accuracy: 'high', timer: 'stopwatch', autoCount: true, targetCount: 5, guide: '横から、腰から足首まで映してください。座った姿勢で開始を押します。',
+      result: { item: '5回立ち上がり（秒）', label: 'かかった時間（秒）', from: 'time', min: 1, max: 300 } },
+    { code: 'C-2', name: 'CS-30', desc: '30秒間に何回立ち上がれるか。時間が来たとき立ち上がりの途中なら1回に数える。', accuracy: 'high', timer: 'countdown', timerDuration: 30, autoCount: true, guide: '横から、腰から足首まで映してください。座った姿勢で開始を押します。',
+      result: { item: 'CS-30（回）', label: '立ち上がった回数（回）', from: 'count', min: 0, max: 60, whole: true } },
+    { code: 'C-3', name: '開眼片脚立位テスト', desc: '片脚で立てる時間。最大60秒。15秒未満は要注意。左右それぞれ記録。', accuracy: 'high', timer: 'stopwatch', timerLimit: 60, guide: '正面から撮影。足が床から離れたら開始、床に触れたら停止を押します。',
+      result: { item: '開眼片脚立位（秒）', label: '立っていられた時間（秒）', from: 'time', min: 0, max: 60, choice: '床についていた足', options: ['右足', '左足'] } },
+    { code: 'C-4', name: 'TUG', desc: '座った姿勢から立ち、3m先を回って座るまでの時間。13.5秒以上は要注意。', accuracy: 'mid', timer: 'stopwatch', guide: '横から撮影。背中が背もたれから離れたら開始、お尻が椅子についたら停止を押します。',
+      result: { item: 'TUG（秒）', label: 'かかった時間（秒）', from: 'time', min: 1, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'] } },
+    { code: 'C-5', name: '10m歩行テスト', desc: '10mを歩く時間から、歩く速さを出す。1秒に1.0m未満は要注意。', accuracy: 'mid', timer: 'stopwatch', guide: '前後に助走を取り、10mの線をまたいだ所で開始と停止を押します。',
+      result: { item: '10m歩行（秒）', label: 'かかった時間（秒）', from: 'time', min: 2, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'], calc: v => `速さ 1秒に${(10 / v).toFixed(2)}m` } },
+    { code: 'C-6', name: 'ファンクショナルリーチテスト', desc: '立ったまま前に手を伸ばせる距離。15cm未満は要注意。距離は物差しで計って入れる。', accuracy: 'mid', timer: 'none', guide: '横から撮影。距離は物差しで計ってください。',
+      result: { item: 'ファンクショナルリーチ（cm）', label: '伸ばせた距離（cm）', from: 'input', min: 0, max: 80 } },
+    { code: 'C-7', name: 'SPPB', desc: 'バランス・歩く速さ・立ち上がりの3つを点数にして足す（12点満点）。', accuracy: 'mid', timer: 'stopwatch', guide: '3つを順番に行い、最後に点数を入れます。',
+      result: { item: 'SPPB（点）', from: 'parts', parts: ['バランス', '歩く速さ', '立ち上がり'], partMax: 4 } },
+    { code: 'C-8', name: '体重測定（手入力）', desc: '体重を入れると記録。身長も入れるとBMIを計算。', accuracy: 'none', timer: 'none', manualInput: true, guide: '',
+      result: { item: '体重（kg）', label: '体重（kg）', from: 'input', min: 20, max: 200, height: true } },
   ]
 };
 
@@ -1411,55 +1508,133 @@ function selectTemplate(category, code) {
 
   // Handle manual input templates (C-8 weight)
   if (tmpl.manualInput) {
-    showManualInputDialog(tmpl);
+    state.measuredAt = null;
+    openMeasureForm(tmpl);
     return;
   }
 
   startCapture(tmpl);
 }
 
-// ===== MANUAL INPUT (C-8 etc) =====
-async function showManualInputDialog(tmpl) {
-  const weight = prompt('体重を入力してください（kg）:');
-  if (weight === null || weight === '') return;
-  const w = parseFloat(weight);
-  if (isNaN(w)) { showToast('数値を入力してください'); return; }
+// ===== 検査・体重の結果（職員が確かめてから記録する） =====
+let measure = null;
 
-  // 身長は利用者ごとに記憶する
-  const settings = getSettings();
-  const currentUser = getCurrentUser();
-  const userKey = currentUser ? currentUser.name : '_default';
-  const heightMap = settings.heightByUser || {};
-  let heightCm = heightMap[userKey];
-  if (!heightCm) {
-    const height = prompt('身長を入力してください（cm、初回のみ）:');
-    if (height) {
-      heightCm = parseFloat(height);
-      if (!isNaN(heightCm) && heightCm > 0) {
-        heightMap[userKey] = heightCm;
-        localStorage.setItem('postureAppSettings', JSON.stringify({ ...settings, heightByUser: heightMap }));
-      }
-    }
-  }
+function readNumber(text) {
+  const t = String(text).normalize('NFKC').trim();
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+}
 
-  let bmi = '';
-  if (heightCm > 0) {
-    const h = heightCm / 100;
-    bmi = (w / (h * h)).toFixed(1);
-  }
-  const msg = `体重: ${w}kg` + (bmi ? ` / BMI: ${bmi}` : '');
+function heightKey() {
+  const session = getSession();
+  return `${session ? session.facilityId : ''}/${getCurrentUser() ? getCurrentUser().name : ''}`;
+}
 
-  if (getSession()) {
-    showToast('保存先に記録中...');
-    try {
-      await uploadMeasurementToGas('体重', w, bmi ? `BMI:${bmi}` : '');
-      showToast(`記録しました ✓ ${msg}`);
-    } catch (err) {
-      console.error('Measurement upload error:', err);
-      showToast(`記録失敗（通信エラー）: ${msg}`);
-    }
+function openMeasureForm(tmpl) {
+  if (!tmpl || !tmpl.result) return;
+  const r = tmpl.result;
+  measure = { result: r, timestamp: state.measuredAt || new Date().toISOString() };
+  document.getElementById('measureTitle').textContent = tmpl.name;
+  document.getElementById('measureFor').innerHTML = `<strong>${escapeHtml(currentUserTitle())}</strong>の記録`;
+
+  const field = (id, label, value, hint) => `<div class="modal-field"><label for="${id}">${label}</label>
+    <input type="text" id="${id}" inputmode="decimal" autocomplete="off" value="${escapeHtml(value)}">${hint ? `<div class="modal-hint">${hint}</div>` : ''}</div>`;
+  const select = (id, label, options) => `<div class="modal-field"><label for="${id}">${label}</label>
+    <select id="${id}"><option value="">選んでください</option>${options.map(o => `<option>${o}</option>`).join('')}</select></div>`;
+
+  let html = '';
+  if (r.from === 'parts') {
+    const points = Array.from({ length: r.partMax + 1 }, (_, i) => i);
+    html = r.parts.map((name, i) => select('measurePart' + i, `${name}（0〜${r.partMax}点）`, points)).join('');
   } else {
-    showToast(`記録: ${msg}（未ログインのため端末内のみ）`);
+    const timed = r.from === 'time' && state.timerElapsed > 0;
+    const value = timed ? secondsText(state.timerElapsed) : r.from === 'count' && state.timerElapsed > 0 ? state.autoCount : '';
+    const counted = tmpl.autoCount && state.timerElapsed > 0;
+    html = field('measureValue', r.label, value,
+      counted ? `自動で数えた回数は${state.autoCount}回です。目で見た回数とちがうときは、数字を直してください。` : '');
+  }
+  if (r.height) html += field('measureHeight', '身長（cm）', (getSettings().heights || {})[heightKey()] || '', '入れなくても体重は記録できます。');
+  if (r.choice) html += select('measureChoice', r.choice, r.options);
+  html += `<div class="modal-field"><label for="measureNote">補足（なくてもよい）</label><input type="text" id="measureNote" autocomplete="off" placeholder="例：つえを使用"></div>`;
+
+  const box = document.getElementById('measureFields');
+  box.innerHTML = html;
+  box.oninput = showMeasureCalc;
+  document.getElementById('measureError').textContent = '';
+  showMeasureCalc();
+  document.getElementById('measureModal').classList.add('visible');
+}
+
+function closeMeasureForm() {
+  measure = null;
+  document.getElementById('measureModal').classList.remove('visible');
+}
+
+/** 入れた内容を読む。足りない・おかしいときは error に理由を入れる */
+function readMeasure() {
+  const r = measure.result;
+  const text = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const extra = [];
+  let value;
+  if (r.from === 'parts') {
+    const points = r.parts.map((_, i) => text('measurePart' + i));
+    if (points.some(p => p === '')) return { error: '点数をすべて選んでください' };
+    value = points.reduce((sum, p) => sum + Number(p), 0);
+    extra.push(r.parts.map((name, i) => `${name}${points[i]}点`).join('・'));
+  } else {
+    value = readNumber(text('measureValue'));
+    if (isNaN(value)) return { error: `${r.label}を数字で入れてください` };
+    if (value < r.min || value > r.max) return { error: `${r.label}は${r.min}〜${r.max}の間で入れてください` };
+    if (r.whole && !Number.isInteger(value)) return { error: '回数は、小数を付けずに入れてください' };
+  }
+  let height = null;
+  if (r.height && text('measureHeight')) {
+    height = readNumber(text('measureHeight'));
+    if (isNaN(height) || height < 100 || height > 210) return { error: '身長は、センチで100〜210の間で入れてください' };
+    extra.push(`BMI ${(value / (height / 100) ** 2).toFixed(1)}（身長${height}cm）`);
+  }
+  if (r.choice) {
+    if (!text('measureChoice')) return { error: `「${r.choice}」を選んでください` };
+    extra.push(text('measureChoice'));
+  }
+  if (r.calc) extra.push(r.calc(value));
+  const calc = extra.join('／');
+  if (text('measureNote')) extra.push(text('measureNote'));
+  return { value, height, calc, extra: extra.join('／') };
+}
+
+function showMeasureCalc() {
+  const read = readMeasure();
+  const r = measure.result;
+  document.getElementById('measureCalc').textContent =
+    read.error ? '' : r.from === 'parts' ? `合計 ${read.value}点` : (r.height || r.calc) ? read.calc : '';
+}
+
+async function saveMeasure() {
+  const btn = document.getElementById('measureSaveBtn');
+  if (!measure || btn.disabled) return;
+  const error = document.getElementById('measureError');
+  const read = readMeasure();
+  error.textContent = read.error || '';
+  if (read.error) return;
+
+  if (read.height) {
+    const settings = getSettings();
+    localStorage.setItem('postureAppSettings', JSON.stringify({ ...settings, heights: { ...settings.heights, [heightKey()]: read.height } }));
+  }
+  btn.disabled = true;
+  btn.textContent = '送っています…';
+  try {
+    const item = measure.result.item;
+    await uploadMeasurementToGas(item, read.value, read.extra, measure.timestamp);
+    closeMeasureForm();
+    resetTimer();
+    showToast(`記録しました ✓ ${item} ${read.value}`);
+  } catch (err) {
+    console.error('Measurement upload error:', err);
+    error.textContent = 'まだ記録できていません。電波のよい所で、もう一度「記録する」を押してください。';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '記録する';
   }
 }
 
@@ -1468,7 +1643,7 @@ async function startCapture(tmpl) {
   showScreen('captureScreen');
   state.simpleKind = tmpl.simple || null;
   updateSimpleToolbar();
-  document.getElementById('captureTitle').textContent = tmpl.simple ? currentUserTitle() : `${tmpl.code} ${tmpl.name}`;
+  showCaptureTitle(tmpl.simple ? '' : `${tmpl.code} ${tmpl.name}`);
   document.getElementById('captureStatus').textContent = '起動中...';
   document.getElementById('captureStatus').classList.remove('recording');
 
@@ -1484,25 +1659,13 @@ async function startCapture(tmpl) {
     }, 4000);
   }
 
-  // Setup timer
+  // 時計と、結果を入れるボタン
   const timerOverlay = document.getElementById('timerOverlay');
-  if (tmpl && tmpl.timer && tmpl.timer !== 'none') {
-    timerOverlay.classList.add('visible');
-    state.timerMode = tmpl.timer;
-    state.timerDuration = tmpl.timerDuration || 0;
-    state.autoCount = 0;
-    state.lastStandingState = null;
-    state.hipYHistory = [];
-    resetTimer();
-    if (tmpl.autoCount) {
-      document.getElementById('timerCount').textContent = '回数: 0';
-    } else {
-      document.getElementById('timerCount').textContent = '';
-    }
-  } else {
-    timerOverlay.classList.remove('visible');
-    state.timerMode = null;
-  }
+  state.timerMode = tmpl.timer && tmpl.timer !== 'none' ? tmpl.timer : null;
+  state.timerDuration = tmpl.timerDuration || 0;
+  timerOverlay.classList.toggle('visible', !!tmpl.result);
+  timerOverlay.classList.toggle('no-clock', !state.timerMode);
+  resetTimer();
 
   const opened = await initCamera();
   if (opened && !state.simpleKind) initPose();
@@ -1532,6 +1695,7 @@ function stopCamera() {
 // 確認画面から撮影画面に戻る
 async function resumeCapture() {
   showScreen('captureScreen');
+  showCaptureTitle(captureDetail);
   document.getElementById('resultPreview').innerHTML = '';
   const video = document.getElementById('cameraVideo');
   if (state.fileSource || (state.cameraStream && state.cameraStream.active)) {
@@ -1629,6 +1793,7 @@ async function processFrame(loop) {
   const video = document.getElementById('cameraVideo');
   if (video.readyState >= 2 && state.pose) {
     try {
+      state.frameTime = performance.now();
       await state.pose.send({ image: video });
     } catch (e) {
       // Ignore frame errors
@@ -1669,8 +1834,8 @@ function onPoseResults(results) {
     }
 
     // Auto counting for tests
-    if (state.timerRunning && state.currentTemplate && state.currentTemplate.autoCount) {
-      processAutoCount(results.poseLandmarks);
+    if (state.currentTemplate && state.currentTemplate.autoCount) {
+      processAutoCount(results.poseLandmarks, state.frameTime);
     }
   } else {
     if (!state.isRecording) document.getElementById('captureStatus').textContent = '人物を映してください';
@@ -1724,84 +1889,128 @@ function drawSkeleton(ctx, landmarks, w, h) {
 }
 
 function drawAngles(ctx, landmarks, w, h) {
-  // Shoulder tilt
-  const ls = landmarks[11];
-  const rs = landmarks[12];
-  if (ls && rs && ls.visibility > 0.6 && rs.visibility > 0.6) {
-    const angleDeg = Math.atan2((rs.y - ls.y) * h, (rs.x - ls.x) * w) * (180 / Math.PI);
-    const midX = ((ls.x + rs.x) / 2) * w;
-    const midY = ((ls.y + rs.y) / 2) * h;
-    drawAngleLabel(ctx, midX, midY - 20, `肩: ${angleDeg.toFixed(1)}°`);
-  }
+  bodyAngles(landmarks, w, h).forEach(a => drawAngleLabel(ctx, a.x, a.y, a.text));
+}
 
-  // Hip tilt
-  const lh = landmarks[23];
-  const rh = landmarks[24];
-  if (lh && rh && lh.visibility > 0.6 && rh.visibility > 0.6) {
-    const angleDeg = Math.atan2((rh.y - lh.y) * h, (rh.x - lh.x) * w) * (180 / Math.PI);
-    const midX = ((lh.x + rh.x) / 2) * w;
-    const midY = ((lh.y + rh.y) / 2) * h;
-    drawAngleLabel(ctx, midX, midY - 20, `骨盤: ${angleDeg.toFixed(1)}°`);
-  }
+/** 肩・骨盤・体幹の傾き。左右は、映っている本人から見た左右 */
+function bodyAngles(landmarks, w, h) {
+  const seen = i => landmarks[i] && landmarks[i].visibility > 0.6;
+  if (![11, 12, 23, 24].every(seen)) return [];
+  const point = i => ({ x: landmarks[i].x * w, y: landmarks[i].y * h });
+  const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const degrees = (rise, run) => Math.round(Math.atan2(rise, run) * 180 / Math.PI);
 
-  // Trunk lateral tilt (shoulder midpoint to hip midpoint)
-  if (ls && rs && lh && rh &&
-      ls.visibility > 0.6 && rs.visibility > 0.6 &&
-      lh.visibility > 0.6 && rh.visibility > 0.6) {
-    const sMidX = (ls.x + rs.x) / 2;
-    const sMidY = (ls.y + rs.y) / 2;
-    const hMidX = (lh.x + rh.x) / 2;
-    const hMidY = (lh.y + rh.y) / 2;
-    const trunkAngle = Math.atan2((sMidX - hMidX) * w, (hMidY - sMidY) * h) * (180 / Math.PI);
-    const labelX = ((sMidX + hMidX) / 2) * w + 40;
-    const labelY = ((sMidY + hMidY) / 2) * h;
-    drawAngleLabel(ctx, labelX, labelY, `体幹: ${trunkAngle.toFixed(1)}°`);
+  const [ls, rs, lh, rh] = [11, 12, 23, 24].map(point);
+  const shoulder = middle(ls, rs);
+  const hip = middle(lh, rh);
+  const leanX = shoulder.x - hip.x;
+  const lean = degrees(Math.abs(leanX), hip.y - shoulder.y);
+  if (lean > 45) return [{ ...shoulder, text: '寝た姿勢の角度は出せません' }];
+
+  const angles = [];
+  // 横向きでは肩と骨盤の左右が重なり、傾きを正しく出せない
+  const facing = Math.hypot(ls.x - rs.x, ls.y - rs.y) >= 0.4 * Math.hypot(leanX, hip.y - shoulder.y);
+  let side = '';
+  if (facing) {
+    [['肩', ls, rs, shoulder], ['骨盤', lh, rh, hip]].forEach(([name, left, right, at]) => {
+      const tilt = degrees(Math.abs(left.y - right.y), Math.abs(left.x - right.x));
+      angles.push({ ...at, text: tilt === 0 ? `${name}: ほぼ水平` : `${name}: ${left.y > right.y ? '左' : '右'}が約${tilt}°低い` });
+    });
+    side = (leanX > 0) === (ls.x > rs.x) ? '左へ' : '右へ';
+  } else if (seen(0)) {
+    side = (leanX > 0) === (point(0).x > shoulder.x) ? '前へ' : '後ろへ';
   }
+  angles.push({ ...middle(shoulder, hip), text: lean === 0 ? '体幹: ほぼまっすぐ' : `体幹: ${side}約${lean}°` });
+  return angles;
 }
 
 function drawAngleLabel(ctx, x, y, text) {
-  ctx.font = 'bold 14px sans-serif';
-  const metrics = ctx.measureText(text);
-  const pad = 6;
+  // 映像の大きさに合わせる。決まった大きさだと、スマホでは小さくて読めない
+  const size = Math.max(14, Math.round(Math.max(ctx.canvas.width, ctx.canvas.height) / 45));
+  ctx.font = `bold ${size}px sans-serif`;
+  const pad = Math.round(size * 0.4);
+  const width = ctx.measureText(text).width;
+  const left = Math.max(pad, Math.min(x - width / 2, ctx.canvas.width - width - pad));
+  const base = Math.max(size + pad, y - pad * 2);
   ctx.fillStyle = 'rgba(0,0,0,0.7)';
-  ctx.fillRect(x - pad, y - 14 - pad, metrics.width + pad * 2, 20 + pad);
+  ctx.fillRect(left - pad, base - size - pad / 2, width + pad * 2, size + pad * 1.6);
   ctx.fillStyle = '#fbbf24';
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, left, base);
 }
 
-// ===== AUTO COUNTING (5STS / CS-30) =====
-function processAutoCount(landmarks) {
-  const lHip = landmarks[23];
-  const rHip = landmarks[24];
-  if (!lHip || !rHip || lHip.visibility < 0.5 || rHip.visibility < 0.5) return;
+// ===== 立ち座りを自動で数える（5STS / CS-30） =====
+// 腰の上がり具合を、すねの長さを1として見る。立つ・座るの境目をずらし、体のゆれを数えない
+const STAND_RISE = 0.45;
+const SIT_RISE = 0.25;
+const MIDWAY_RISE = 0.15; // 時間が来たとき、これより上がっていれば立ち上がりの途中とみなす
+const SEATED_MS = 250;    // 腰がこれだけ下がらなければ、座りきったとみなす
 
-  const hipY = (lHip.y + rHip.y) / 2;
-  state.hipYHistory.push(hipY);
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
 
-  // Keep last 30 frames
-  if (state.hipYHistory.length > 30) state.hipYHistory.shift();
-  if (state.hipYHistory.length < 10) return;
+/** 腰の高さとすねの長さ。横から撮ると奥の脚は隠れるため、見えている脚だけを使う */
+function measureLegs(landmarks) {
+  const legs = [[23, 25, 27], [24, 26, 28]].filter(leg => leg.every(i => landmarks[i] && landmarks[i].visibility >= 0.5));
+  if (!legs.length) return null;
+  const height = part => legs.reduce((sum, leg) => sum + landmarks[leg[part]].y, 0) / legs.length;
+  const shin = height(2) - height(1);
+  return shin > 0.03 ? { hip: height(0), shin } : null;
+}
 
-  // Calculate threshold from min/max
-  const minY = Math.min(...state.hipYHistory);
-  const maxY = Math.max(...state.hipYHistory);
-  const range = maxY - minY;
-  if (range < 0.03) return; // Not enough movement
+function newSitStand() {
+  return { recent: [], seat: null, standing: false, rise: 0, lowest: 0, lowestAt: 0 };
+}
 
-  const threshold = (minY + maxY) / 2;
-  const currentState = hipY < threshold ? 'standing' : 'sitting';
+function processAutoCount(landmarks, at) {
+  const legs = measureLegs(landmarks);
+  if (!legs) {
+    if (!state.isRecording) document.getElementById('captureStatus').textContent = '腰から足首まで映してください';
+    return;
+  }
+  const s = state.sitStand;
+  s.recent.push({ at, ...legs });
+  while (at - s.recent[0].at > 1000 && s.recent.length > 5) s.recent.shift();
+  const hip = median(s.recent.slice(-3).map(r => r.hip));
+  const shin = median(s.recent.map(r => r.shin));
 
-  if (state.lastStandingState === 'sitting' && currentState === 'standing') {
-    state.autoCount++;
-    document.getElementById('timerCount').textContent = `回数: ${state.autoCount}`;
+  // 始める前は、座っている高さを覚えておくだけ
+  if (!state.timerRunning) { s.seat = median(s.recent.map(r => r.hip)); return; }
 
-    // For 5STS, auto-stop at 5
-    if (state.currentTemplate && state.currentTemplate.targetCount &&
-        state.autoCount >= state.currentTemplate.targetCount) {
-      stopTimer();
+  if (s.seat === null || (!s.standing && hip > s.seat)) s.seat = hip;
+  const rise = (s.seat - hip) / shin;
+  s.rising = rise > s.rise;
+  s.rise = rise;
+
+  if (!s.standing && rise > STAND_RISE) {
+    s.standing = true;
+    setCount(state.autoCount + 1);
+  } else if (s.standing && rise < SIT_RISE) {
+    s.standing = false;
+    s.seat = hip;
+    s.lowest = hip;
+    s.lowestAt = at;
+  }
+
+  // 決まった回数を終えて座りきったら、その時刻で時計を止める
+  const target = state.currentTemplate.targetCount;
+  if (target && state.autoCount >= target && !s.standing && s.lowestAt) {
+    if (hip > s.lowest + 0.02 * shin) {
+      s.lowest = hip;
+      s.lowestAt = at;
+    } else if (at - s.lowestAt >= SEATED_MS) {
+      stopTimer(s.lowestAt);
     }
   }
-  state.lastStandingState = currentState;
+}
+
+function setCount(count) {
+  state.autoCount = Math.max(0, count);
+  const auto = state.currentTemplate && state.currentTemplate.autoCount;
+  document.getElementById('timerCount').innerHTML = auto
+    ? `<button class="count-btn" onclick="setCount(state.autoCount - 1)" aria-label="1回へらす">−</button><span>${state.autoCount}回</span><button class="count-btn" onclick="setCount(state.autoCount + 1)" aria-label="1回ふやす">＋</button>`
+    : '';
 }
 
 // ===== TOGGLE CONTROLS =====
@@ -1838,54 +2047,72 @@ function toggleTimer() {
 }
 
 function startTimer() {
+  // 前の計測は続けず、いつも0から計る（回数と時間がずれないように）
+  const recent = state.sitStand ? state.sitStand.recent : [];
+  resetTimer();
+  state.sitStand.recent = recent;
+  if (recent.length) state.sitStand.seat = median(recent.map(r => r.hip));
   state.timerRunning = true;
-  state.timerStart = performance.now() - state.timerElapsed;
-  state.autoCount = 0;
-  state.lastStandingState = null;
-  state.hipYHistory = [];
+  state.timerStart = performance.now();
+  state.measuredAt = new Date().toISOString();
+  showTimerButtons();
 
-  if (state.currentTemplate && state.currentTemplate.autoCount) {
-    document.getElementById('timerCount').textContent = '回数: 0';
-  }
-
-  document.getElementById('timerStartBtn').textContent = '停止';
-  document.getElementById('timerStartBtn').classList.remove('timer-start');
-  document.getElementById('timerStartBtn').classList.add('timer-stop');
-
+  const limit = (state.timerMode === 'countdown' ? state.timerDuration : (state.currentTemplate.timerLimit || 0)) * 1000;
   state.timerInterval = setInterval(() => {
     state.timerElapsed = performance.now() - state.timerStart;
-    updateTimerDisplay();
-
-    // Countdown auto-stop
-    if (state.timerMode === 'countdown' && state.timerDuration > 0) {
-      const remaining = state.timerDuration * 1000 - state.timerElapsed;
-      if (remaining <= 0) {
-        stopTimer();
-      }
+    if (limit && state.timerElapsed >= limit) {
+      if (state.timerMode === 'countdown') countUnfinishedStand();
+      stopTimer(state.timerStart + limit);
+      return;
     }
+    updateTimerDisplay();
   }, 100);
 }
 
-function stopTimer() {
-  state.timerRunning = false;
+// 時間が来たとき立ち上がりの途中なら、1回に数える
+function countUnfinishedStand() {
+  const s = state.sitStand;
+  if (state.currentTemplate.autoCount && !s.standing && s.rising && s.rise > MIDWAY_RISE) setCount(state.autoCount + 1);
+}
+
+function stopTimer(at) {
   clearInterval(state.timerInterval);
-  document.getElementById('timerStartBtn').textContent = '開始';
-  document.getElementById('timerStartBtn').classList.add('timer-start');
-  document.getElementById('timerStartBtn').classList.remove('timer-stop');
+  if (state.timerRunning) {
+    state.timerElapsed = Math.max(0, (at || performance.now()) - state.timerStart);
+    state.timerRunning = false;
+  }
+  updateTimerDisplay();
+  showTimerButtons();
 }
 
 function resetTimer() {
-  stopTimer();
+  clearInterval(state.timerInterval);
+  state.timerRunning = false;
   state.timerElapsed = 0;
-  state.autoCount = 0;
-  state.lastStandingState = null;
-  state.hipYHistory = [];
+  state.measuredAt = null;
+  state.sitStand = newSitStand();
+  setCount(0);
   updateTimerDisplay();
-  if (state.currentTemplate && state.currentTemplate.autoCount) {
-    document.getElementById('timerCount').textContent = '回数: 0';
-  } else {
-    document.getElementById('timerCount').textContent = '';
-  }
+  showTimerButtons();
+}
+
+function showTimerButtons() {
+  const start = document.getElementById('timerStartBtn');
+  const done = !state.timerRunning && state.timerElapsed > 0;
+  start.textContent = state.timerRunning ? '停止' : done ? 'もう一度計る' : '開始';
+  start.classList.toggle('timer-stop', state.timerRunning);
+  start.classList.toggle('timer-start', !state.timerRunning);
+
+  // 時計で決まらない検査（距離・点数）は、いつでも結果を入れられる
+  const result = state.currentTemplate && state.currentTemplate.result;
+  const record = document.getElementById('timerRecordBtn');
+  const free = result && (result.from === 'input' || result.from === 'parts');
+  record.textContent = free ? '結果を入れる' : 'この結果を記録する';
+  record.classList.toggle('visible', !!result && !state.timerRunning && (free || done));
+}
+
+function secondsText(ms) {
+  return (Math.round(ms / 100) / 10).toFixed(1);
 }
 
 function updateTimerDisplay() {
@@ -1896,11 +2123,10 @@ function updateTimerDisplay() {
   } else {
     ms = state.timerElapsed;
   }
-  const totalSec = ms / 1000;
-  const min = Math.floor(totalSec / 60);
-  const sec = Math.floor(totalSec % 60);
-  const tenth = Math.floor((totalSec * 10) % 10);
-  display.textContent = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenth}`;
+  const tenths = Math.round(ms / 100);
+  const min = Math.floor(tenths / 600);
+  const sec = Math.floor(tenths / 10) % 60;
+  display.textContent = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenths % 10}`;
 }
 
 // ===== かんたん撮影（写真だけ・動画だけ） =====
@@ -1917,6 +2143,14 @@ const MAX_FILE_BYTES = 30 * 1024 * 1024;
 function currentUserTitle() {
   const user = getCurrentUser();
   return user ? `${user.name} さん` : '';
+}
+
+// だれを撮っているかを、どの撮影画面でもいちばん大きく出す
+let captureDetail = '';
+function showCaptureTitle(detail) {
+  captureDetail = detail;
+  document.getElementById('captureTitle').innerHTML =
+    escapeHtml(currentUserTitle()) + (detail ? `<small>${escapeHtml(detail)}</small>` : '');
 }
 
 function startSimpleCapture(kind) {
@@ -2152,8 +2386,7 @@ function endRecordingDisplay() {
 // ===== RESULT =====
 function showResult() {
   showScreen('resultScreen');
-  const title = currentUserTitle();
-  document.getElementById('resultFor').textContent = title ? `${title}の記録として保存します` : '';
+  showResultOwner();
   const preview = document.getElementById('resultPreview');
   preview.innerHTML = '';
 
@@ -2171,6 +2404,16 @@ function showResult() {
     vid.playsInline = true;
     preview.appendChild(vid);
   }
+}
+
+function showResultOwner() {
+  document.getElementById('resultFor').innerHTML =
+    `<strong>${escapeHtml(currentUserTitle())}</strong>の記録として保存します<button onclick="changeResultOwner()">別の方に変える</button>`;
+}
+
+function changeResultOwner() {
+  openUserModal();
+  afterUserChosen = showResultOwner;
 }
 
 function buildTimestampName(now) {
@@ -2346,7 +2589,7 @@ document.getElementById('videoFileInput').addEventListener('change', async (e) =
   updateSimpleToolbar();
   stopCamera();
   showScreen('captureScreen');
-  document.getElementById('captureTitle').textContent = '動画読込: ' + file.name;
+  showCaptureTitle('動画読込: ' + file.name);
 
   const video = document.getElementById('cameraVideo');
 
@@ -2537,26 +2780,38 @@ function updateUserLabel() {
 }
 
 async function openUserModal() {
+  hideSameName();
   renderUserList();
   document.getElementById('userModal').classList.add('visible');
+  await syncUsers();
+}
 
-  // 事業所の利用者リストと同期
-  if (getSession()) {
-    try {
-      const result = await gasCall({ action: 'listUsers' });
-      const local = getLocalUsers();
-      const merged = [...local];
-      result.users.forEach(remote => {
-        const existing = merged.find(u => u.name === remote.name);
-        if (existing) { existing.token = remote.token; }
-        else { merged.push(remote); }
-      });
-      saveLocalUsers(merged);
-      renderUserList();
-    } catch (err) {
-      console.error('User sync error:', err);
-    }
+// 事業所の利用者リストと合わせる
+async function syncUsers() {
+  if (!getSession()) return;
+  try {
+    const result = await gasCall({ action: 'listUsers' });
+    const users = getLocalUsers();
+    result.users.forEach(remote => {
+      const existing = users.find(u => u.name === remote.name);
+      if (existing) { existing.token = remote.token; }
+      else { users.push(remote); }
+    });
+    saveLocalUsers(users);
+    renderUserList();
+    // 電波がないときに足した方を、事業所のリストにも載せる
+    for (const u of users.filter(x => !x.token)) await registerUser(u.name);
+  } catch (err) {
+    console.error('User sync error:', err);
   }
+}
+
+async function registerUser(name) {
+  const result = await gasCall({ action: 'addUser', name });
+  const users = getLocalUsers();
+  const user = users.find(u => u.name === name);
+  if (user) { user.token = result.user.token; saveLocalUsers(users); }
+  return result;
 }
 
 // 利用者が決まってから次へ進む
@@ -2596,45 +2851,94 @@ function renderUserList() {
     const item = document.createElement('div');
     item.className = 'user-item' + (current && current.name === u.name ? ' selected' : '');
     item.innerHTML = `<span class="u-icon">👤</span><span>${escapeHtml(u.name)}</span>`;
-    item.onclick = () => {
-      setCurrentUser(u.name);
-      renderUserList();
-      userChosen();
-    };
+    item.onclick = () => chooseUser(u.name);
     box.appendChild(item);
   });
 }
 
+// 空白や全角・半角のちがいだけの名前は、同じ名前とみなす
+function nameKey(name) {
+  return name.normalize('NFKC').replace(/\s/g, '');
+}
+
+function findSameName(name) {
+  return getLocalUsers().find(u => nameKey(u.name) === nameKey(name));
+}
+
 async function addUserFromModal() {
   const input = document.getElementById('newUserName');
+  const btn = document.getElementById('addUserBtn');
   const name = input.value.trim();
   if (!name) { showToast('利用者名を入力してください'); return; }
+  if (btn.disabled) return;
 
-  const users = getLocalUsers();
-  if (!users.find(u => u.name === name)) {
-    users.push({ name, token: '' });
-    saveLocalUsers(users);
+  btn.disabled = true;
+  try {
+    hideSameName();
+    if (!findSameName(name)) await syncUsers(); // ほかの端末で足された方も確かめる
+    const same = findSameName(name);
+    if (same) { askSameName(name, same.name); return; }
+    await addUser(name);
+  } finally {
+    btn.disabled = false;
   }
+}
+
+async function addUser(name) {
+  const users = getLocalUsers();
+  users.push({ name, token: '' });
+  saveLocalUsers(users);
+  document.getElementById('newUserName').value = '';
+  hideSameName();
+  chooseUser(name);
+  if (!getSession()) return;
+  try {
+    const result = await registerUser(name);
+    showToast(result.existed ? `${name} さんは、すでに登録されていました` : `${name} さんを登録しました ✓`);
+  } catch (err) {
+    console.error('Add user error:', err);
+    showToast(`${name} さんを、この端末に登録しました。事業所のリストには、電波のよい所で載せます`);
+  }
+}
+
+function chooseUser(name) {
   setCurrentUser(name);
-  input.value = '';
   renderUserList();
   userChosen();
+}
 
-  // 事業所の利用者リストにも登録（トークン取得）
-  if (getSession()) {
-    try {
-      const result = await gasCall({ action: 'addUser', name });
-      const updated = getLocalUsers();
-      const u = updated.find(x => x.name === name);
-      if (u) { u.token = result.user.token; saveLocalUsers(updated); }
-      showToast(`${name} さんを登録しました ✓`);
-    } catch (err) {
-      console.error('Add user error:', err);
-      showToast(`${name} さんを端末に登録（同期は失敗）`);
-    }
-  } else {
-    showToast(`${name} さんを登録しました`);
-  }
+function hideSameName() {
+  const box = document.getElementById('sameNameBox');
+  box.classList.remove('visible');
+  box.innerHTML = '';
+}
+
+/** 同じ名前の方がいるとき、同じ方か別の方かを選んでもらう */
+function askSameName(name, existing) {
+  const box = document.getElementById('sameNameBox');
+  box.innerHTML = `「${escapeHtml(existing)}」さんは、すでにいます。どちらですか？
+    <button id="samePersonBtn">同じ方です（この方を選ぶ）</button>
+    <button id="otherPersonBtn">同じ名前の、別の方です</button>`;
+  box.classList.add('visible');
+  document.getElementById('samePersonBtn').onclick = () => {
+    document.getElementById('newUserName').value = '';
+    hideSameName();
+    chooseUser(existing);
+  };
+  document.getElementById('otherPersonBtn').onclick = () => {
+    box.innerHTML = `見分けるための印を入れてください。お名前の後ろに付きます。
+      <input type="text" id="nameMark" autocomplete="off" placeholder="例：西町、昭和10年生まれ">
+      <button id="nameMarkBtn">この印を付けて登録する</button>`;
+    document.getElementById('nameMark').focus();
+    document.getElementById('nameMarkBtn').onclick = () => {
+      const mark = document.getElementById('nameMark').value.trim();
+      if (!mark) { showToast('見分けるための印を入れてください'); return; }
+      const marked = `${name}（${mark}）`;
+      const same = findSameName(marked);
+      if (same) { askSameName(marked, same.name); return; }
+      addUser(marked);
+    };
+  };
 }
 
 function startCaptureFlow() {
@@ -3127,13 +3431,12 @@ async function uploadRecordToGas(record) {
   });
 }
 
-async function uploadMeasurementToGas(item, value, extra) {
+async function uploadMeasurementToGas(item, value, extra, timestamp) {
   const currentUser = getCurrentUser();
   await gasCall({
     action: 'saveMeasurement',
     user: currentUser ? currentUser.name : '未設定',
-    item, value, extra: extra || '',
-    timestamp: new Date().toISOString(),
+    item, value, extra, timestamp,
   });
   return true;
 }
