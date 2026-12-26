@@ -10,13 +10,7 @@
   --primary: #2563eb;
   --primary-light: #dbeafe;
   --accent: #059669;
-  --accent-light: #d1fae5;
-  --warning: #d97706;
-  --warning-light: #fef3c7;
   --danger: #dc2626;
-  --left-color: #3b82f6;
-  --right-color: #ef4444;
-  --center-color: #10b981;
   --gray-50: #f9fafb;
   --gray-100: #f3f4f6;
   --gray-200: #e5e7eb;
@@ -88,20 +82,27 @@ body {
 .home-tile .icon { font-size: 3rem; line-height: 1; }
 .home-tile.photo { background: var(--primary); }
 .home-tile.video { background: var(--danger); }
-.home-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.home-more button {
-  word-break: keep-all;
-  min-height: 52px;
-  padding: 8px 10px;
+.home-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 18px;
   border: 1px solid rgba(255,255,255,0.25);
-  border-radius: 12px;
-  background: rgba(255,255,255,0.1);
+  border-radius: 16px;
+  background: rgba(255,255,255,0.12);
   color: #fff;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: left;
   cursor: pointer;
 }
-.home-tile:active, .home-more button:active, .home-user:active { transform: scale(0.98); }
+.home-step .icon { font-size: 1.7rem; line-height: 1; }
+.home-step small { display: block; margin-top: 2px; font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
+.home-step.analyze { background: #0f766e; border-color: #0f766e; }
+.home-account { align-self: center; min-height: 44px; padding: 8px 20px; border: none; background: none; color: #fff; font-size: 0.88rem; font-weight: 600; opacity: 0.85; text-decoration: underline; cursor: pointer; }
+.home-tile:active, .home-step:active, .home-user:active { transform: scale(0.98); }
 .pending-bar {
   display: none;
   width: 100%;
@@ -117,11 +118,7 @@ body {
 }
 .pending-bar.visible { display: block; }
 
-/* ===== TEMPLATE SELECT SCREEN ===== */
-#templateScreen {
-  background: var(--gray-50);
-  color: var(--gray-800);
-}
+/* ===== 画面の上の帯 ===== */
 .screen-header {
   display: flex;
   align-items: center;
@@ -140,71 +137,6 @@ body {
   color: var(--gray-800);
 }
 .screen-title { font-size: 1.1rem; font-weight: 700; }
-
-.tab-bar {
-  display: flex;
-  background: #fff;
-  border-bottom: 1px solid var(--gray-200);
-}
-.tab-btn {
-  flex: 1;
-  padding: 12px 8px;
-  border: none;
-  background: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--gray-600);
-  cursor: pointer;
-  border-bottom: 3px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.tab-btn.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-}
-
-.template-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.template-card {
-  background: #fff;
-  border: 1px solid var(--gray-200);
-  border-radius: 12px;
-  padding: 16px;
-  cursor: pointer;
-  transition: box-shadow 0.2s, transform 0.15s;
-}
-.template-card:active { transform: scale(0.98); }
-.template-card .t-code {
-  display: inline-block;
-  background: var(--primary-light);
-  color: var(--primary);
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-.template-card .t-code.cat-b { background: var(--accent-light); color: var(--accent); }
-.template-card .t-code.cat-c { background: var(--warning-light); color: var(--warning); }
-.template-card .t-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
-.template-card .t-desc { font-size: 0.82rem; color: var(--gray-600); }
-.template-card .t-accuracy {
-  display: inline-block;
-  margin-top: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 8px;
-}
-.acc-high { background: #d1fae5; color: #065f46; }
-.acc-mid { background: #fef3c7; color: #92400e; }
-.acc-low { background: #fee2e2; color: #991b1b; }
 
 /* ===== CAPTURE SCREEN ===== */
 #captureScreen { background: #000; position: relative; }
@@ -247,27 +179,21 @@ body {
   align-items: center;
   justify-content: center;
 }
-#cameraVideo {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#overlayCanvas {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+#cameraVideo { position: absolute; width: 100%; height: 100%; object-fit: contain; }
 .guide-overlay {
   position: absolute;
-  top: 50%;
+  top: 76px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(0,0,0,0.6);
   text-align: center;
   color: #fff;
-  font-size: 1rem;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  font-size: 0.95rem;
+  line-height: 1.5;
   pointer-events: none;
   z-index: 10;
   opacity: 0;
@@ -275,46 +201,6 @@ body {
 }
 .guide-overlay.visible { opacity: 1; }
 
-/* Overlay controls */
-.overlay-controls {
-  position: absolute;
-  top: 64px;
-  right: 8px;
-  z-index: 15;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ov-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(0,0,0,0.5);
-  color: #fff;
-  font-size: 1.1rem;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
-}
-.ov-btn.active { background: var(--primary); }
-
-/* ボタンの下の説明文字 */
-.ov-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.65rem; text-shadow: 0 1px 4px #000; }
-
-/* かんたん撮影（写真だけ・動画だけ） */
-.capture-toolbar.simple-toolbar { display: none; }
-#captureScreen.simple .overlay-controls,
-#captureScreen.simple .full-toolbar,
-#captureScreen.simple .timer-overlay,
-#captureScreen.simple #overlayCanvas { display: none; }
-#captureScreen.simple #cameraVideo { object-fit: contain; opacity: 1 !important; }
-#captureScreen.simple .simple-toolbar { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; }
-.simple-toolbar .tool-btn { font-size: 0.85rem; font-weight: 700; }
-.simple-toolbar .tool-btn:disabled { opacity: 0.35; }
 .shutter {
   width: 84px;
   height: 84px;
@@ -324,8 +210,8 @@ body {
   background-clip: content-box;
   padding: 4px;
 }
-.simple-toolbar.video .shutter { background-color: var(--danger); }
-.simple-toolbar.video.on .shutter { border-radius: 22px; }
+.capture-toolbar.video .shutter { background-color: var(--danger); }
+.capture-toolbar.video.on .shutter { border-radius: 22px; }
 .camera-fallback {
   display: none;
   position: absolute;
@@ -362,9 +248,10 @@ body {
   left: 0;
   right: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  justify-items: center;
   align-items: center;
-  justify-content: center;
   gap: 24px;
   padding: 16px 24px 32px;
   background: linear-gradient(transparent, rgba(0,0,0,0.7));
@@ -378,8 +265,10 @@ body {
   border: none;
   color: #fff;
   cursor: pointer;
-  font-size: 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
+.tool-btn:disabled { opacity: 0.35; }
 .tool-btn .btn-icon {
   width: 52px;
   height: 52px;
@@ -393,102 +282,6 @@ body {
   transition: background 0.2s, transform 0.15s;
 }
 .tool-btn:active .btn-icon { transform: scale(0.9); }
-.tool-btn.capture-main .btn-icon {
-  width: 68px;
-  height: 68px;
-  background: #fff;
-  color: #000;
-  font-size: 1.8rem;
-}
-.tool-btn.recording .btn-icon {
-  background: var(--danger);
-  color: #fff;
-}
-
-/* Timer overlay for tests */
-.timer-overlay {
-  position: absolute;
-  top: 80px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 15;
-  width: max-content;
-  text-align: center;
-  display: none;
-}
-.timer-overlay.visible { display: block; }
-.timer-overlay button { white-space: nowrap; }
-.timer-display {
-  font-size: 3rem;
-  font-weight: 800;
-  color: #fff;
-  text-shadow: 0 2px 12px rgba(0,0,0,0.8);
-  font-variant-numeric: tabular-nums;
-}
-.timer-count {
-  font-size: 1.4rem;
-  color: #fbbf24;
-  font-weight: 700;
-  margin-top: 4px;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-}
-.timer-controls {
-  margin-top: 12px;
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-.timer-btn {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 20px;
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.timer-count { display: flex; align-items: center; justify-content: center; gap: 14px; }
-.timer-count:empty { display: none; }
-.count-btn {
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0,0,0,0.55);
-  color: #fff;
-  font-size: 1.4rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.timer-record {
-  display: none;
-  margin: 12px auto 0;
-  padding: 12px 22px;
-  border: none;
-  border-radius: 24px;
-  background: #fbbf24;
-  color: #1f2937;
-  font-size: 1rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.timer-record.visible { display: block; }
-/* 横向きの低い画面では、撮影ボタンと重ならないよう左に寄せる */
-@media (max-height: 500px) {
-  .timer-overlay { top: 64px; left: 16px; transform: none; }
-  .timer-display { font-size: 2.2rem; }
-  .timer-controls, .timer-record { margin-top: 8px; }
-}
-.timer-overlay.no-clock .timer-display, .timer-overlay.no-clock .timer-controls { display: none; }
-/* 狭い画面では、2行のお名前とボタンが重ならないよう下げる */
-@media (max-width: 480px) {
-  .overlay-controls { top: 84px; }
-  .timer-overlay { top: 88px; }
-}
-.timer-start { background: var(--accent); color: #fff; }
-.timer-stop { background: var(--danger); color: #fff; }
-.timer-reset { background: rgba(255,255,255,0.2); color: #fff; }
-
 /* ===== RESULT SCREEN ===== */
 #resultScreen {
   background: var(--gray-50);
@@ -522,6 +315,8 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
+.result-taken { padding: 10px 16px 0; background: #fff; text-align: center; font-size: 0.9rem; font-weight: 600; }
+.result-taken input { margin-left: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; }
 .result-actions {
   display: flex;
   gap: 12px;
@@ -544,7 +339,8 @@ body {
 .result-btn.retake { background: var(--gray-100); color: var(--gray-800); }
 
 /* ===== HISTORY SCREEN ===== */
-#historyScreen { background: var(--gray-50); color: var(--gray-800); }
+#historyScreen, #workScreen, #compareScreen { background: var(--gray-50); color: var(--gray-800); }
+.screen-title small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--gray-600); }
 .history-list {
   flex: 1;
   overflow-y: auto;
@@ -553,21 +349,45 @@ body {
   flex-direction: column;
   gap: 12px;
 }
+.history-list > * { width: 100%; max-width: 640px; margin: 0 auto; flex-shrink: 0; }
+.list-action {
+  min-height: 52px;
+  border: 2px dashed var(--primary);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.list-note { font-size: 0.85rem; color: var(--gray-600); text-align: center; }
 .history-card {
   background: #fff;
   border: 1px solid var(--gray-200);
   border-radius: 12px;
-  padding: 12px;
+  display: flex;
+  align-items: center;
+}
+.history-card.measure { gap: 12px; padding: 12px; }
+.history-open {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 12px;
   align-items: center;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .history-thumb {
   width: 72px;
   height: 72px;
   border-radius: 8px;
   background: var(--gray-100);
-  object-fit: cover;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -576,37 +396,38 @@ body {
   overflow: hidden;
 }
 .history-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.history-info { flex: 1; min-width: 0; }
+.history-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
 .history-info .h-code {
-  display: inline-block;
   background: var(--primary-light);
   color: var(--primary);
   padding: 1px 8px;
   border-radius: 10px;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
-.history-info .h-date { font-size: 0.8rem; color: var(--gray-600); margin-top: 2px; }
-.history-info .h-uploaded { font-size: 0.72rem; color: var(--accent); font-weight: 600; }
-.history-info .h-pending { font-size: 0.78rem; color: #b45309; font-weight: 700; }
-.h-btn.send { background: #fef3c7; color: #78350f; }
-.history-actions-col {
+.history-info .h-date { font-size: 0.9rem; font-weight: 700; }
+.h-value, .h-extra, .marks { flex-basis: 100%; font-size: 0.9rem; }
+.h-extra { color: var(--gray-600); font-size: 0.82rem; }
+.marks { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.mark { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); }
+.mark.done { color: #047857; }
+.mark.comment { color: var(--primary); }
+.mark.unsent { color: #b45309; }
+.compare-pick {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
-}
-.h-btn {
-  border: none;
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 60px;
+  padding: 0 12px;
+  border-left: 1px solid var(--gray-200);
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
-.h-btn.view { background: var(--primary-light); color: var(--primary); }
-.h-btn.del { background: #fee2e2; color: var(--danger); }
-.compare-check { transform: scale(1.4); accent-color: var(--primary); margin-right: 4px; }
+.compare-check { width: 22px; height: 22px; accent-color: var(--primary); }
 .history-empty { text-align: center; color: var(--gray-600); padding: 48px 16px; }
 .compare-bar {
   padding: 12px 16px;
@@ -614,7 +435,10 @@ body {
   border-top: 1px solid var(--gray-200);
 }
 .compare-bar button {
+  display: block;
   width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
   padding: 14px;
   border: none;
   border-radius: 12px;
@@ -627,114 +451,54 @@ body {
 .compare-bar button:disabled { background: var(--gray-200); color: var(--gray-600); }
 
 /* ===== COMPARE SCREEN ===== */
-#compareScreen { background: #000; }
-.compare-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  overflow: hidden;
-}
-.compare-cell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: #111;
-}
-.compare-cell img, .compare-cell video { max-width: 100%; max-height: 100%; object-fit: contain; }
-.compare-label {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: rgba(0,0,0,0.65);
-  color: #fff;
-  font-size: 0.78rem;
-  padding: 4px 10px;
-  border-radius: 10px;
-  z-index: 2;
-}
+.compare-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; overflow-y: auto; align-items: start; }
+.compare-cell { min-width: 0; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: 10px; }
+.compare-label { font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
+.compare-media { display: flex; align-items: center; justify-content: center; min-height: 160px; background: #111; color: #fff; border-radius: 8px; overflow: hidden; font-size: 0.85rem; }
+.compare-media img, .compare-media video { max-width: 100%; max-height: 50vh; }
+.compare-comment { font-size: 0.88rem; line-height: 1.6; margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
 
-/* ===== ANNOTATION SCREEN ===== */
-#annotationScreen { background: var(--gray-50); color: var(--gray-800); }
-.anno-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #111;
-  overflow: hidden;
-  position: relative;
-  min-height: 0;
-}
-#annoCanvas {
-  max-width: 100%;
-  max-height: 100%;
-  touch-action: none;
-  cursor: crosshair;
-}
-.anno-main video { max-width: 100%; max-height: 100%; }
-.anno-tools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: #fff;
-  border-top: 1px solid var(--gray-200);
-  overflow-x: auto;
-}
-.anno-tools .tool-label { font-size: 0.8rem; color: var(--gray-600); white-space: nowrap; }
-.color-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 3px solid transparent;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.color-btn.selected { border-color: var(--gray-900); }
-.anno-tool-btn {
+/* ===== 分析とコメントの画面 ===== */
+.again-btn { margin-left: auto; flex-shrink: 0; min-height: 44px; padding: 8px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.work-media { position: relative; display: flex; align-items: center; justify-content: center; min-height: 160px; background: #111; color: #fff; border-radius: 12px; overflow: hidden; }
+.work-media p { padding: 24px; font-size: 0.92rem; line-height: 1.6; }
+.work-media video, .work-media canvas { display: block; max-width: 100%; max-height: 50vh; }
+#pointsCover { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.work-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.work-tools:empty { display: none; }
+.work-tools .report-hint { flex-basis: 100%; margin-top: 0; }
+.work-tools button:not(.color-btn), .soft-btn, .comment-row button {
+  min-height: 44px;
+  padding: 8px 14px;
   border: 1px solid var(--gray-200);
-  background: var(--gray-100);
+  border-radius: 10px;
+  background: #fff;
   color: var(--gray-800);
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.anno-comment {
-  display: flex;
-  gap: 10px;
-  padding: 12px 16px;
-  background: #fff;
-  border-top: 1px solid var(--gray-200);
-}
-.anno-comment textarea {
-  flex: 1;
-  border: 1px solid var(--gray-200);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  font-family: inherit;
-  resize: none;
-  height: 64px;
-}
-.anno-comment button {
-  border: none;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #fff;
+  font-size: 0.88rem;
   font-weight: 700;
-  font-size: 0.9rem;
-  padding: 0 22px;
   cursor: pointer;
 }
-.h-btn.anno { background: var(--accent-light); color: var(--accent); }
-.h-comment-mark { font-size: 0.72rem; color: var(--warning); font-weight: 600; }
+.work-tools button[aria-pressed="true"], .soft-btn[aria-pressed="true"] { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+#penTools:not([hidden]) { display: inline-flex; align-items: center; gap: 10px; }
+.color-btn { width: 36px; height: 36px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; flex-shrink: 0; }
+.color-btn.selected { border-color: var(--gray-900); }
+.main-btn { display: block; width: 100%; min-height: 52px; margin-top: 10px; border: none; border-radius: 12px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.main-btn:disabled { background: var(--gray-200); color: var(--gray-600); }
+.remove-btn { display: block; border: none; background: none; color: var(--danger); font-size: 0.88rem; font-weight: 600; padding: 12px; cursor: pointer; }
+#workAnalysis progress { width: 100%; height: 14px; margin: 10px 0; accent-color: #0f766e; }
+.analysis-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; font-size: 0.9rem; font-weight: 600; }
+.analysis-tools input { width: 72px; min-height: 44px; padding: 8px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; text-align: right; }
+.fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 8px 0; border-top: 1px solid var(--gray-200); line-height: 1.5; font-size: 0.92rem; }
+.fact:first-child { border-top: none; }
+.fact span { color: var(--gray-600); }
+.fact strong { overflow-wrap: anywhere; }
+.fact-note { font-size: 0.85rem; line-height: 1.6; color: #78350f; background: #fef3c7; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+#workComment { width: 100%; min-height: 96px; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: 10px; font: inherit; font-size: 1rem; line-height: 1.6; resize: vertical; }
+.comment-row { padding: 10px 0; border-bottom: 1px solid var(--gray-200); margin-bottom: 10px; }
+.comment-row small { color: var(--gray-600); }
+.comment-row p { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; margin: 2px 0 8px; }
+.comment-row button { margin-right: 8px; }
+#workComments > .soft-btn { margin: 0 8px 10px 0; }
 
 /* ===== SETTINGS MODAL ===== */
 .modal-overlay {
@@ -906,18 +670,6 @@ body {
   border-radius: 10px;
 }
 .viewer-box img, .viewer-box video { max-width: 100%; max-height: 65vh; object-fit: contain; }
-.cloud-toggle {
-  margin-left: auto;
-  border: 1px solid var(--gray-200);
-  background: var(--gray-100);
-  color: var(--gray-800);
-  border-radius: 16px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cloud-toggle.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
 /* ===== REPORT SETTINGS SCREEN ===== */
 #reportScreen { background: var(--gray-50); color: var(--gray-800); }
@@ -1008,7 +760,7 @@ body {
 .report-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .report-rows .report-pick { display: flex; gap: 10px; align-items: center; padding: 10px; font-size: 0.88rem; line-height: 1.5; }
 .report-rows .row-date { font-size: 0.76rem; color: var(--gray-600); }
-.report-rows .row-text { overflow-wrap: anywhere; }
+.report-rows .row-text { overflow-wrap: anywhere; white-space: pre-line; }
 /* 事業所どうしの共有 */
 #shareScreen, #sharedScreen { background: var(--gray-50); color: var(--gray-800); }
 .share-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--gray-200); }
@@ -1030,9 +782,8 @@ body {
 }
 .share-row button.stop { background: #fff; border-color: var(--gray-200); color: var(--gray-800); }
 .share-row button:disabled { opacity: 0.5; }
-.share-text { padding: 8px 0; border-top: 1px solid var(--gray-200); font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.share-text { padding: 8px 0; border-top: 1px solid var(--gray-200); font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
 .share-text small { display: block; color: var(--gray-600); }
-#sharedScreen .screen-title small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--gray-600); }
 
 .report-bar {
   display: grid;
@@ -1079,12 +830,6 @@ body {
 }
 .toast.visible { transform: translateX(-50%) translateY(0); }
 
-/* ===== RESPONSIVE ===== */
-@media (min-width: 768px) {
-  .home-buttons { max-width: 400px; }
-  .template-list { max-width: 600px; margin: 0 auto; }
-  .history-list { max-width: 600px; margin: 0 auto; width: 100%; }
-}
 </style>
 </head>
 <body>
@@ -1122,32 +867,14 @@ body {
       <button class="home-tile video" onclick="startSimpleCapture('video')"><span class="icon">🎥</span>動画を撮る</button>
     </div>
     <button class="pending-bar" id="pendingBar" onclick="sendPending(true)"></button>
-    <div class="home-more">
-      <button onclick="openHistory()">🗂 記録を見る</button>
-      <button onclick="startCaptureFlow()">🦴 骨格ライン<wbr>・検査</button>
-      <button id="loadVideoBtn">📂 動画に<wbr>骨格ライン</button>
-      <button onclick="openAccountModal()">🏢 アカウント</button>
-      <button onclick="requireUser(openReportSettings)">👪 ご家族向けの<wbr>評価表</button>
-      <button onclick="openShare()">🤝 ほかの事業所と<wbr>共有</button>
-    </div>
+    <button class="home-step analyze" onclick="openRecords('analyze')"><span class="icon">🔍</span><span>分析する<small>撮った写真や動画から。コメントもここ</small></span></button>
+    <button class="home-step" onclick="openRecords('all')"><span class="icon">📁</span><span>記録を見る<small>前との比べ・体重もここ</small></span></button>
+    <button class="home-step" onclick="openShare()"><span class="icon">🤝</span><span>共有する<small>ご本人・ご家族・ほかの事業所</small></span></button>
+    <button class="home-account" onclick="openAccountModal()">アカウント</button>
   </div>
-  <input type="file" id="videoFileInput" accept="video/*" style="display:none">
+  <input type="file" id="importInput" accept="image/*,video/*" style="display:none">
   <input type="file" id="nativePhotoInput" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="nativeVideoInput" accept="video/*" capture="environment" style="display:none">
-</div>
-
-<!-- ===== TEMPLATE SELECT SCREEN ===== -->
-<div id="templateScreen" class="screen">
-  <div class="screen-header">
-    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
-    <div class="screen-title">骨格ライン・検査の種類を選ぶ</div>
-  </div>
-  <div class="tab-bar">
-    <button class="tab-btn active" data-tab="posture" onclick="switchTab(this)">姿勢観察</button>
-    <button class="tab-btn" data-tab="motion" onclick="switchTab(this)">動作観察</button>
-    <button class="tab-btn" data-tab="test" onclick="switchTab(this)">簡易検査</button>
-  </div>
-  <div class="template-list" id="templateList"></div>
 </div>
 
 <!-- ===== CAPTURE SCREEN ===== -->
@@ -1160,26 +887,7 @@ body {
 
   <div class="video-container">
     <video id="cameraVideo" autoplay playsinline muted></video>
-    <canvas id="overlayCanvas"></canvas>
-    <div class="guide-overlay" id="guideOverlay"></div>
-  </div>
-
-  <div class="overlay-controls">
-    <div class="ov-item"><button class="ov-btn active" id="toggleSkeleton" onclick="toggleSkeletonDisplay()">🦴</button>骨格ライン</div>
-    <div class="ov-item"><button class="ov-btn" id="toggleAngles" onclick="toggleAngles()">📐</button>角度</div>
-    <div class="ov-item"><button class="ov-btn" id="toggleSkeletonOnly" onclick="toggleSkeletonOnly()">👤</button>映像を隠す</div>
-    <div class="ov-item"><button class="ov-btn" id="switchCameraBtn" onclick="switchCamera()">🔄</button>前後</div>
-  </div>
-
-  <!-- Timer for tests -->
-  <div class="timer-overlay" id="timerOverlay">
-    <div class="timer-display" id="timerDisplay">00:00.0</div>
-    <div class="timer-count" id="timerCount"></div>
-    <div class="timer-controls">
-      <button class="timer-btn timer-start" id="timerStartBtn" onclick="toggleTimer()">開始</button>
-      <button class="timer-btn timer-reset" onclick="resetTimer()">リセット</button>
-    </div>
-    <button class="timer-record" id="timerRecordBtn" onclick="openMeasureForm(state.currentTemplate)"></button>
+    <div class="guide-overlay" id="guideOverlay">頭から足まで、全身を入れます。<br>正面か真横からだと、角度を測れます</div>
   </div>
 
   <div class="camera-fallback" id="cameraFallback">
@@ -1189,7 +897,7 @@ body {
     <button class="again" onclick="resumeCapture()">もう一度ためす</button>
   </div>
 
-  <div class="capture-toolbar simple-toolbar" id="simpleToolbar">
+  <div class="capture-toolbar" id="simpleToolbar">
     <button class="tool-btn" id="simpleKindBtn" onclick="switchSimpleKind()">
       <span class="btn-icon" id="simpleKindIcon"></span>
       <span id="simpleKindLabel"></span>
@@ -1204,87 +912,71 @@ body {
     </button>
   </div>
 
-  <div class="capture-toolbar full-toolbar">
-    <button class="tool-btn" onclick="takeScreenshot()">
-      <span class="btn-icon">📷</span>
-      <span>写真</span>
-    </button>
-    <button class="tool-btn capture-main" id="recordBtn" onclick="toggleRecording()">
-      <span class="btn-icon">⏺</span>
-      <span>録画</span>
-    </button>
-    <button class="tool-btn" onclick="stopCapture()">
-      <span class="btn-icon">📋</span>
-      <span>種類を選ぶ</span>
-    </button>
-  </div>
 </div>
 
 <!-- ===== RESULT SCREEN ===== -->
 <div id="resultScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="resumeCapture()">←</button>
-    <div class="screen-title">撮れたものの確認</div>
+    <button class="back-btn" onclick="leaveResult()" aria-label="戻る">←</button>
+    <div class="screen-title">保存する前の確認</div>
   </div>
   <div class="result-preview" id="resultPreview"></div>
   <div class="result-for" id="resultFor"></div>
+  <div class="result-taken" id="resultTaken"><label>撮った日時<input type="datetime-local" id="resultTakenInput"></label></div>
   <div class="result-actions">
-    <button class="result-btn retake" onclick="resumeCapture()">撮り直す</button>
+    <button class="result-btn retake" id="retakeBtn" onclick="leaveResult()"></button>
     <button class="result-btn retake" onclick="downloadResult()">端末に書き出す</button>
     <button class="result-btn save" id="saveResultBtn" onclick="saveResult()">保存する</button>
   </div>
 </div>
 
-<!-- ===== HISTORY SCREEN ===== -->
+<!-- ===== 記録の一覧（分析する・記録を見る） ===== -->
 <div id="historyScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
-    <div class="screen-title">記録を見る・比べる</div>
-    <button class="cloud-toggle" id="cloudToggleBtn" onclick="toggleCloudHistory()">☁ 保存先の記録</button>
+    <button class="back-btn" onclick="showScreen('homeScreen')" aria-label="戻る">←</button>
+    <div class="screen-title" id="historyTitle"></div>
   </div>
   <div class="history-list" id="historyList"></div>
-  <div class="compare-bar">
-    <button id="compareBtn" disabled onclick="openCompare()">2件選んで比較する</button>
+  <div class="compare-bar" id="compareBar">
+    <button id="compareBtn" disabled onclick="openCompare()"></button>
   </div>
 </div>
 
-<!-- ===== COMPARE SCREEN ===== -->
+<!-- ===== 2つを並べて比べる ===== -->
 <div id="compareScreen" class="screen">
-  <div class="screen-header" style="background:#111;border-bottom-color:#333;">
-    <button class="back-btn" style="color:#fff;" onclick="showScreen('historyScreen')">←</button>
-    <div class="screen-title" style="color:#fff;">前後比較</div>
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('historyScreen')" aria-label="戻る">←</button>
+    <div class="screen-title">並べて比べる</div>
   </div>
   <div class="compare-grid" id="compareGrid"></div>
 </div>
 
-<!-- ===== ANNOTATION SCREEN ===== -->
-<div id="annotationScreen" class="screen">
+<!-- ===== 分析とコメント（1つの写真・動画） ===== -->
+<div id="workScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="closeAnnotation()">←</button>
-    <div class="screen-title" id="annoTitle">記録の表示・助言</div>
+    <button class="back-btn" onclick="closeWork()" aria-label="戻る">←</button>
+    <div class="screen-title" id="workTitle"></div>
+    <button class="again-btn" id="workAgain" onclick="takeAnother()">続けて撮る</button>
   </div>
-  <div class="anno-main" id="annoMain">
-    <canvas id="annoCanvas"></canvas>
-  </div>
-  <div class="anno-tools" id="annoTools">
-    <span class="tool-label">マーカー:</span>
-    <button class="color-btn selected" style="background:#ef4444" data-color="#ef4444" onclick="selectAnnoColor(this)"></button>
-    <button class="color-btn" style="background:#3b82f6" data-color="#3b82f6" onclick="selectAnnoColor(this)"></button>
-    <button class="color-btn" style="background:#fbbf24" data-color="#fbbf24" onclick="selectAnnoColor(this)"></button>
-    <button class="anno-tool-btn" onclick="undoAnnoStroke()">↩ 元に戻す</button>
-    <button class="anno-tool-btn" onclick="clearAnnoStrokes()">🗑 全消去</button>
-  </div>
-  <div class="anno-comment">
-    <textarea id="annoComment" placeholder="セラピストの助言・観察メモを入力..."></textarea>
-    <button onclick="saveAnnotation()">保存</button>
+  <div class="report-body" id="workBody">
+    <div class="work-media" id="workMedia"></div>
+    <div class="work-tools" id="workTools"></div>
+    <div class="report-section" id="workAnalysis"></div>
+    <div class="report-section">
+      <h3>💬 セラピストのコメント</h3>
+      <div id="workComments"></div>
+      <textarea id="workComment" placeholder="見て気づいたことを書きます" aria-label="セラピストのコメント"></textarea>
+      <button class="main-btn" id="workCommentBtn" onclick="saveComment()"></button>
+    </div>
+    <button class="remove-btn" id="workRemove" onclick="removeLocalRecord()">この端末から消す</button>
   </div>
 </div>
 
-<!-- ===== REPORT SETTINGS SCREEN ===== -->
+<!-- ===== 共有する ===== -->
 <div id="shareScreen" class="screen">
   <div class="screen-header">
     <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
-    <div class="screen-title">ほかの事業所と共有</div>
+    <div class="screen-title">共有する</div>
   </div>
   <div class="report-body" id="shareBody"></div>
 </div>
@@ -1298,6 +990,7 @@ body {
   <div class="report-body" id="sharedBody"></div>
 </div>
 
+<!-- ===== REPORT SETTINGS SCREEN ===== -->
 <div id="reportScreen" class="screen">
   <div class="screen-header">
     <button class="back-btn" onclick="closeReportSettings()">←</button>
@@ -1353,11 +1046,12 @@ body {
   </div>
 </div>
 
-<!-- ===== 検査・体重の結果を入れる ===== -->
+<!-- ===== 体重や、手で計った結果を書き足す ===== -->
 <div class="modal-overlay" id="measureModal">
   <div class="modal-box">
-    <h3 id="measureTitle"></h3>
+    <h3>体重や、手で計った結果</h3>
     <div class="result-for" id="measureFor"></div>
+    <div class="modal-field"><label for="measureKind">書き足すもの</label><select id="measureKind" onchange="showMeasureFields()"></select></div>
     <div id="measureFields"></div>
     <div class="measure-calc" id="measureCalc"></div>
     <div class="modal-error" id="measureError"></div>
@@ -1395,122 +1089,60 @@ body {
 <!-- ===== TOAST ===== -->
 <div class="toast" id="toast"></div>
 
-<!-- MediaPipe Pose -->
+<!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script src="analysis.js?v=1"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
 // ===== GLOBAL STATE =====
 const state = {
   currentScreen: 'homeScreen',
-  currentTab: 'posture',
-  currentTemplate: null,
-  showSkeleton: true,
-  showAngles: false,
-  skeletonOnly: false,
+  simpleKind: null,          // 撮っているもの。'photo' | 'video'
   isRecording: false,
   facingMode: 'environment', // back camera default
   cameraStream: null,
-  pose: null,
-  latestLandmarks: null,
   mediaRecorder: null,
-  recordedChunks: [],
   lastResultBlob: null,
-  lastResultType: null, // 'image' or 'video'
-  // Timer state
-  timerRunning: false,
-  timerStart: 0,
-  timerElapsed: 0,
-  timerInterval: null,
-  timerMode: null, // 'stopwatch' | 'countdown'
-  timerDuration: 0,
-  // Auto count state (5STS/CS-30)
-  autoCount: 0,
-  sitStand: null, // 立ち座りを数える途中の様子
-  frameTime: 0,   // いま調べている一こまを映した時刻
-  measuredAt: null,
-  simpleKind: null, // 'photo' | 'video'（かんたん撮影のとき）
-  fileSource: false, // 読み込んだ動画を映しているとき true
+  lastResultType: null,      // 'image' or 'video'
+  lastResultTaken: null,     // 取り込んだファイルの撮影日時。その場で撮ったものは null
   discardRecording: false,
   recordTimer: null,
 };
 
-// ===== TEMPLATE DATA =====
-const templates = {
-  posture: [
-    { code: 'A-6', name: '立位', desc: '正面・側面・背面から撮影。MediaPipe精度が最も高い基本テンプレート。', accuracy: 'high', guide: '全身が映るよう2〜3m離れて撮影してください' },
-    { code: 'A-1', name: '座位（椅子）', desc: '椅子に座った状態。背もたれから離れた状態で撮影推奨。', accuracy: 'high', guide: '背もたれから離れた状態で撮影してください' },
-    { code: 'A-2', name: '座位（車椅子）', desc: '車椅子座位。フレームの干渉に注意。正面からの撮影が最安定。', accuracy: 'mid', guide: '正面からの撮影が最も安定します' },
-    { code: 'A-7', name: '片脚立位', desc: '片脚で立った状態。左右それぞれ記録。転倒に注意。', accuracy: 'high', guide: '安全な環境で実施してください。近くに手すりを。' },
-    { code: 'A-3', name: '仰臥位', desc: '仰向けの状態。斜め上45度からの撮影推奨。', accuracy: 'mid', guide: 'カメラを斜め上45度から撮影してください' },
-    { code: 'A-4', name: '側臥位（左右）', desc: '横向きの状態。背面側からの撮影推奨。左右両方記録。', accuracy: 'mid', guide: '背面側から撮影すると情報量が多くなります' },
-    { code: 'A-5', name: '伏臥位', desc: 'うつ伏せ。MediaPipe検出が不安定。写真記録モード推奨。', accuracy: 'low', guide: '顔を横に向けてもらうと検出が改善します' },
-  ],
-  motion: [
-    { code: 'B-3', name: '立ち上がり', desc: '椅子から立位へ。側面からの撮影推奨。', accuracy: 'high', guide: '側面から全体が映るよう撮影してください', record: true },
-    { code: 'B-4', name: '歩行', desc: '通常速度での歩行。側面・正面から撮影。', accuracy: 'high', guide: '側面から撮影。5〜10m程度の歩行を録画。', record: true },
-    { code: 'B-2', name: '起き上がり', desc: '仰臥位から座位へ。側面からの撮影推奨。', accuracy: 'mid', guide: '側面から動作全体を録画してください', record: true },
-    { code: 'B-1', name: '寝返り', desc: '仰臥位から側臥位へ。頭側からの撮影推奨。', accuracy: 'mid', guide: '頭側から全体の動きを録画してください', record: true },
-    { code: 'B-5', name: 'その他の動作', desc: '階段昇降、リーチ動作、着座など自由記録。', accuracy: 'mid', guide: '動作全体が映るよう撮影してください', record: true },
-  ],
-  test: [
-    { code: 'C-1', name: '5回立ち上がりテスト（5STS）', desc: '椅子から5回続けて立ち座り。座った姿勢から始め、5回目に座るまでの時間。12秒以上は要注意。', accuracy: 'high', timer: 'stopwatch', autoCount: true, targetCount: 5, guide: '横から、腰から足首まで映してください。座った姿勢で開始を押します。',
-      result: { item: '5回立ち上がり（秒）', label: 'かかった時間（秒）', from: 'time', min: 1, max: 300 } },
-    { code: 'C-2', name: 'CS-30', desc: '30秒間に何回立ち上がれるか。時間が来たとき立ち上がりの途中なら1回に数える。', accuracy: 'high', timer: 'countdown', timerDuration: 30, autoCount: true, guide: '横から、腰から足首まで映してください。座った姿勢で開始を押します。',
-      result: { item: 'CS-30（回）', label: '立ち上がった回数（回）', from: 'count', min: 0, max: 60, whole: true } },
-    { code: 'C-3', name: '開眼片脚立位テスト', desc: '片脚で立てる時間。最大60秒。15秒未満は要注意。左右それぞれ記録。', accuracy: 'high', timer: 'stopwatch', timerLimit: 60, guide: '正面から撮影。足が床から離れたら開始、床に触れたら停止を押します。',
-      result: { item: '開眼片脚立位（秒）', label: '立っていられた時間（秒）', from: 'time', min: 0, max: 60, choice: '床についていた足', options: ['右足', '左足'] } },
-    { code: 'C-4', name: 'TUG', desc: '座った姿勢から立ち、3m先を回って座るまでの時間。13.5秒以上は要注意。', accuracy: 'mid', timer: 'stopwatch', guide: '横から撮影。背中が背もたれから離れたら開始、お尻が椅子についたら停止を押します。',
-      result: { item: 'TUG（秒）', label: 'かかった時間（秒）', from: 'time', min: 1, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'] } },
-    { code: 'C-5', name: '10m歩行テスト', desc: '10mを歩く時間から、歩く速さを出す。1秒に1.0m未満は要注意。', accuracy: 'mid', timer: 'stopwatch', guide: '前後に助走を取り、10mの線をまたいだ所で開始と停止を押します。',
-      result: { item: '10m歩行（秒）', label: 'かかった時間（秒）', from: 'time', min: 2, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'], calc: v => `速さ 1秒に${(10 / v).toFixed(2)}m` } },
-    { code: 'C-6', name: 'ファンクショナルリーチテスト', desc: '立ったまま前に手を伸ばせる距離。15cm未満は要注意。距離は物差しで計って入れる。', accuracy: 'mid', timer: 'none', guide: '横から撮影。距離は物差しで計ってください。',
-      result: { item: 'ファンクショナルリーチ（cm）', label: '伸ばせた距離（cm）', from: 'input', min: 0, max: 80 } },
-    { code: 'C-7', name: 'SPPB', desc: 'バランス・歩く速さ・立ち上がりの3つを点数にして足す（12点満点）。', accuracy: 'mid', timer: 'stopwatch', guide: '3つを順番に行い、最後に点数を入れます。',
-      result: { item: 'SPPB（点）', from: 'parts', parts: ['バランス', '歩く速さ', '立ち上がり'], partMax: 4 } },
-    { code: 'C-8', name: '体重測定（手入力）', desc: '体重を入れると記録。身長も入れるとBMIを計算。', accuracy: 'none', timer: 'none', manualInput: true, guide: '',
-      result: { item: '体重（kg）', label: '体重（kg）', from: 'input', min: 20, max: 200, height: true } },
-  ]
-};
-
-// ===== SKELETON CONNECTIONS =====
-// Left side (blue), Right side (red), Center (green)
-const POSE_CONNECTIONS = [
-  // Center
-  { from: 11, to: 12, side: 'center' }, // shoulder line
-  { from: 23, to: 24, side: 'center' }, // hip line
-  // Left side (blue)
-  { from: 11, to: 13, side: 'left' },  // L shoulder -> L elbow
-  { from: 13, to: 15, side: 'left' },  // L elbow -> L wrist
-  { from: 11, to: 23, side: 'left' },  // L shoulder -> L hip
-  { from: 23, to: 25, side: 'left' },  // L hip -> L knee
-  { from: 25, to: 27, side: 'left' },  // L knee -> L ankle
-  // Right side (red)
-  { from: 12, to: 14, side: 'right' }, // R shoulder -> R elbow
-  { from: 14, to: 16, side: 'right' }, // R elbow -> R wrist
-  { from: 12, to: 24, side: 'right' }, // R shoulder -> R hip
-  { from: 24, to: 26, side: 'right' }, // R hip -> R knee
-  { from: 26, to: 28, side: 'right' }, // R knee -> R ankle
-  // Face (simplified)
-  { from: 0, to: 11, side: 'center' }, // nose -> L shoulder (approx neck)
-  { from: 0, to: 12, side: 'center' }, // nose -> R shoulder
+// ===== 手で計った結果の種類 =====
+const MEASURES = [
+  { name: '体重', item: '体重（kg）', label: '体重（kg）', min: 20, max: 200, height: true },
+  { name: '5回立ち上がり', item: '5回立ち上がり（秒）', label: 'かかった時間（秒）', min: 1, max: 300 },
+  { name: '30秒立ち上がり（CS-30）', item: 'CS-30（回）', label: '立ち上がった回数（回）', min: 0, max: 60, whole: true },
+  { name: '片脚で立てた時間', item: '開眼片脚立位（秒）', label: '立っていられた時間（秒）', min: 0, max: 60, choice: '床についていた足', options: ['右足', '左足'] },
+  { name: '立って3m先を回り、座るまで（TUG）', item: 'TUG（秒）', label: 'かかった時間（秒）', min: 1, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'] },
+  { name: '10m歩く時間', item: '10m歩行（秒）', label: 'かかった時間（秒）', min: 2, max: 300, choice: '歩く速さ', options: ['ふつうの速さ', 'できるだけ速く'], calc: v => `速さ 1秒に${(10 / v).toFixed(2)}m` },
+  { name: '手を前に伸ばせた長さ', item: 'ファンクショナルリーチ（cm）', label: '伸ばせた長さ（cm）', min: 0, max: 80 },
+  { name: 'バランス・歩く速さ・立ち上がりの点数（SPPB）', item: 'SPPB（点）', parts: ['バランス', '歩く速さ', '立ち上がり'], partMax: 4 },
 ];
-
-const SIDE_COLORS = {
-  left: 'rgba(59, 130, 246, {a})',   // blue
-  right: 'rgba(239, 68, 68, {a})',   // red
-  center: 'rgba(16, 185, 129, {a})', // green
-};
 
 // ===== SCREEN NAVIGATION =====
 function showScreen(screenId) {
+  if (screenId !== state.currentScreen) releaseMedia();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   state.currentScreen = screenId;
 
   if (screenId !== 'captureScreen' && screenId !== 'resultScreen') stopCamera();
-  if (screenId === 'templateScreen') renderTemplates();
   if (screenId === 'homeScreen') updatePendingBar();
+}
+
+// 写真・動画を画面に出すための場所取り。画面を離れたら空ける
+let mediaUrls = [];
+function mediaUrl(blob) {
+  const url = URL.createObjectURL(blob);
+  mediaUrls.push(url);
+  return url;
+}
+function releaseMedia() {
+  mediaUrls.forEach(url => URL.revokeObjectURL(url));
+  mediaUrls = [];
 }
 
 function escapeHtml(s) {
@@ -1519,46 +1151,7 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// ===== TEMPLATE RENDERING =====
-function switchTab(btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  state.currentTab = btn.dataset.tab;
-  renderTemplates();
-}
-
-function renderTemplates() {
-  const list = document.getElementById('templateList');
-  const items = templates[state.currentTab] || [];
-  const catClass = state.currentTab === 'motion' ? 'cat-b' : state.currentTab === 'test' ? 'cat-c' : '';
-
-  list.innerHTML = items.map(t => `
-    <div class="template-card" onclick="selectTemplate('${state.currentTab}', '${t.code}')">
-      <span class="t-code ${catClass}">${t.code}</span>
-      <div class="t-name">${t.name}</div>
-      <div class="t-desc">${t.desc}</div>
-      ${t.accuracy !== 'none' ? `<span class="t-accuracy acc-${t.accuracy}">${t.accuracy === 'high' ? '精度: 高' : t.accuracy === 'mid' ? '精度: 中' : '精度: 低'}</span>` : ''}
-    </div>
-  `).join('');
-}
-
-function selectTemplate(category, code) {
-  const items = templates[category];
-  const tmpl = items.find(t => t.code === code);
-  if (!tmpl) return;
-  state.currentTemplate = tmpl;
-
-  // Handle manual input templates (C-8 weight)
-  if (tmpl.manualInput) {
-    state.measuredAt = null;
-    openMeasureForm(tmpl);
-    return;
-  }
-
-  startCapture(tmpl);
-}
-
-// ===== 検査・体重の結果（職員が確かめてから記録する） =====
+// ===== 体重や、手で計った結果を書き足す =====
 let measure = null;
 
 function readNumber(text) {
@@ -1566,17 +1159,45 @@ function readNumber(text) {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-function heightKey() {
-  const session = getSession();
-  return `${session ? session.facilityId : ''}/${getCurrentUser() ? getCurrentUser().name : ''}`;
+const HEIGHT_MIN = 100;
+const HEIGHT_MAX = 210;
+
+function readHeight(text) {
+  const height = readNumber(text);
+  return height >= HEIGHT_MIN && height <= HEIGHT_MAX ? height : null;
 }
 
-function openMeasureForm(tmpl) {
-  if (!tmpl || !tmpl.result) return;
-  const r = tmpl.result;
-  measure = { result: r, timestamp: state.measuredAt || new Date().toISOString() };
-  document.getElementById('measureTitle').textContent = tmpl.name;
-  document.getElementById('measureFor').innerHTML = `<strong>${escapeHtml(currentUserTitle())}</strong>の記録`;
+function heightKey(user) {
+  const session = getSession();
+  return `${session ? session.facilityId : ''}/${user}`;
+}
+
+function savedHeight(user) {
+  return (getSettings().heights || {})[heightKey(user)] || null;
+}
+
+function saveHeight(user, height) {
+  const settings = getSettings();
+  localStorage.setItem('postureAppSettings', JSON.stringify({ ...settings, heights: { ...settings.heights, [heightKey(user)]: height } }));
+}
+
+function openMeasureForm() {
+  measure = { user: records.user, timestamp: new Date().toISOString(), type: null };
+  document.getElementById('measureFor').innerHTML = `<strong>${escapeHtml(measure.user)} さん</strong>の記録`;
+  document.getElementById('measureKind').innerHTML = '<option value="">選んでください</option>' +
+    MEASURES.map((m, i) => `<option value="${i}">${escapeHtml(m.name)}</option>`).join('');
+  document.getElementById('measureError').textContent = '';
+  showMeasureFields();
+  document.getElementById('measureModal').classList.add('visible');
+}
+
+function showMeasureFields() {
+  const type = measure.type = MEASURES[document.getElementById('measureKind').value] || null;
+  const box = document.getElementById('measureFields');
+  box.oninput = showMeasureCalc;
+  document.getElementById('measureSaveBtn').disabled = !type;
+  document.getElementById('measureError').textContent = '';
+  if (!type) { box.innerHTML = ''; showMeasureCalc(); return; }
 
   const field = (id, label, value, hint) => `<div class="modal-field"><label for="${id}">${label}</label>
     <input type="text" id="${id}" inputmode="decimal" autocomplete="off" value="${escapeHtml(value)}">${hint ? `<div class="modal-hint">${hint}</div>` : ''}</div>`;
@@ -1584,26 +1205,17 @@ function openMeasureForm(tmpl) {
     <select id="${id}"><option value="">選んでください</option>${options.map(o => `<option>${o}</option>`).join('')}</select></div>`;
 
   let html = '';
-  if (r.from === 'parts') {
-    const points = Array.from({ length: r.partMax + 1 }, (_, i) => i);
-    html = r.parts.map((name, i) => select('measurePart' + i, `${name}（0〜${r.partMax}点）`, points)).join('');
+  if (type.parts) {
+    const points = Array.from({ length: type.partMax + 1 }, (_, i) => i);
+    html = type.parts.map((name, i) => select('measurePart' + i, `${name}（0〜${type.partMax}点）`, points)).join('');
   } else {
-    const timed = r.from === 'time' && state.timerElapsed > 0;
-    const value = timed ? secondsText(state.timerElapsed) : r.from === 'count' && state.timerElapsed > 0 ? state.autoCount : '';
-    const counted = tmpl.autoCount && state.timerElapsed > 0;
-    html = field('measureValue', r.label, value,
-      counted ? `自動で数えた回数は${state.autoCount}回です。目で見た回数とちがうときは、数字を直してください。` : '');
+    html = field('measureValue', type.label, '');
   }
-  if (r.height) html += field('measureHeight', '身長（cm）', (getSettings().heights || {})[heightKey()] || '', '入れなくても体重は記録できます。');
-  if (r.choice) html += select('measureChoice', r.choice, r.options);
+  if (type.height) html += field('measureHeight', '身長（cm）', savedHeight(measure.user) || '', '入れなくても体重は記録できます。');
+  if (type.choice) html += select('measureChoice', type.choice, type.options);
   html += `<div class="modal-field"><label for="measureNote">補足（なくてもよい）</label><input type="text" id="measureNote" autocomplete="off" placeholder="例：つえを使用"></div>`;
-
-  const box = document.getElementById('measureFields');
   box.innerHTML = html;
-  box.oninput = showMeasureCalc;
-  document.getElementById('measureError').textContent = '';
   showMeasureCalc();
-  document.getElementById('measureModal').classList.add('visible');
 }
 
 function closeMeasureForm() {
@@ -1613,32 +1225,33 @@ function closeMeasureForm() {
 
 /** 入れた内容を読む。足りない・おかしいときは error に理由を入れる */
 function readMeasure() {
-  const r = measure.result;
+  const type = measure.type;
+  if (!type) return { error: '何を書き足すか選んでください' };
   const text = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
   const extra = [];
   let value;
-  if (r.from === 'parts') {
-    const points = r.parts.map((_, i) => text('measurePart' + i));
+  if (type.parts) {
+    const points = type.parts.map((_, i) => text('measurePart' + i));
     if (points.some(p => p === '')) return { error: '点数をすべて選んでください' };
     value = points.reduce((sum, p) => sum + Number(p), 0);
-    extra.push(r.parts.map((name, i) => `${name}${points[i]}点`).join('・'));
+    extra.push(type.parts.map((name, i) => `${name}${points[i]}点`).join('・'));
   } else {
     value = readNumber(text('measureValue'));
-    if (isNaN(value)) return { error: `${r.label}を数字で入れてください` };
-    if (value < r.min || value > r.max) return { error: `${r.label}は${r.min}〜${r.max}の間で入れてください` };
-    if (r.whole && !Number.isInteger(value)) return { error: '回数は、小数を付けずに入れてください' };
+    if (isNaN(value)) return { error: `${type.label}を数字で入れてください` };
+    if (value < type.min || value > type.max) return { error: `${type.label}は${type.min}〜${type.max}の間で入れてください` };
+    if (type.whole && !Number.isInteger(value)) return { error: '回数は、小数を付けずに入れてください' };
   }
   let height = null;
-  if (r.height && text('measureHeight')) {
-    height = readNumber(text('measureHeight'));
-    if (isNaN(height) || height < 100 || height > 210) return { error: '身長は、センチで100〜210の間で入れてください' };
+  if (type.height && text('measureHeight')) {
+    height = readHeight(text('measureHeight'));
+    if (!height) return { error: `身長は、センチで${HEIGHT_MIN}〜${HEIGHT_MAX}の間で入れてください` };
     extra.push(`BMI ${(value / (height / 100) ** 2).toFixed(1)}（身長${height}cm）`);
   }
-  if (r.choice) {
-    if (!text('measureChoice')) return { error: `「${r.choice}」を選んでください` };
+  if (type.choice) {
+    if (!text('measureChoice')) return { error: `「${type.choice}」を選んでください` };
     extra.push(text('measureChoice'));
   }
-  if (r.calc) extra.push(r.calc(value));
+  if (type.calc) extra.push(type.calc(value));
   const calc = extra.join('／');
   if (text('measureNote')) extra.push(text('measureNote'));
   return { value, height, calc, extra: extra.join('／') };
@@ -1646,71 +1259,47 @@ function readMeasure() {
 
 function showMeasureCalc() {
   const read = readMeasure();
-  const r = measure.result;
+  const type = measure.type;
   document.getElementById('measureCalc').textContent =
-    read.error ? '' : r.from === 'parts' ? `合計 ${read.value}点` : (r.height || r.calc) ? read.calc : '';
+    read.error ? '' : type.parts ? `合計 ${read.value}点` : (type.height || type.calc) ? read.calc : '';
 }
 
 async function saveMeasure() {
   const btn = document.getElementById('measureSaveBtn');
   if (!measure || btn.disabled) return;
-  const error = document.getElementById('measureError');
   const read = readMeasure();
-  error.textContent = read.error || '';
+  document.getElementById('measureError').textContent = read.error || '';
   if (read.error) return;
 
-  if (read.height) {
-    const settings = getSettings();
-    localStorage.setItem('postureAppSettings', JSON.stringify({ ...settings, heights: { ...settings.heights, [heightKey()]: read.height } }));
-  }
   btn.disabled = true;
-  btn.textContent = '送っています…';
   try {
-    const item = measure.result.item;
-    await uploadMeasurementToGas(item, read.value, read.extra, measure.timestamp);
+    const { user, timestamp, type } = measure;
+    await keepNote({ action: 'saveMeasurement', user, item: type.item, value: read.value, extra: read.extra, timestamp });
+    if (read.height) saveHeight(user, read.height);
     closeMeasureForm();
-    resetTimer();
-    showToast(`記録しました ✓ ${item} ${read.value}`);
+    showToast(`記録しました ✓ ${type.item} ${read.value}`);
+    await refreshRecords();
   } catch (err) {
-    console.error('Measurement upload error:', err);
-    error.textContent = 'まだ記録できていません。電波のよい所で、もう一度「記録する」を押してください。';
+    console.error('Measurement save error:', err);
+    document.getElementById('measureError').textContent = '記録できませんでした。端末の空き容量を確かめてください。';
   } finally {
     btn.disabled = false;
-    btn.textContent = '記録する';
   }
 }
 
-// ===== CAMERA & MEDIAPIPE =====
-async function startCapture(tmpl) {
+// ===== CAMERA =====
+async function startCapture() {
   showScreen('captureScreen');
-  state.simpleKind = tmpl.simple || null;
   updateSimpleToolbar();
-  showCaptureTitle(tmpl.simple ? '' : `${tmpl.code} ${tmpl.name}`);
-  document.getElementById('captureStatus').textContent = '起動中...';
-  document.getElementById('captureStatus').classList.remove('recording');
+  showCaptureTitle();
+  const status = document.getElementById('captureStatus');
+  status.textContent = '起動中...';
+  status.classList.remove('recording');
+  if (!await initCamera()) return;
 
-  // Show guide
   const guide = document.getElementById('guideOverlay');
-  if (tmpl && tmpl.guide) {
-    const guideText = tmpl.guide;
-    guide.textContent = guideText;
-    guide.classList.add('visible');
-    setTimeout(() => {
-      // Don't hide if the text was replaced by an error message
-      if (guide.textContent === guideText) guide.classList.remove('visible');
-    }, 4000);
-  }
-
-  // 時計と、結果を入れるボタン
-  const timerOverlay = document.getElementById('timerOverlay');
-  state.timerMode = tmpl.timer && tmpl.timer !== 'none' ? tmpl.timer : null;
-  state.timerDuration = tmpl.timerDuration || 0;
-  timerOverlay.classList.toggle('visible', !!tmpl.result);
-  timerOverlay.classList.toggle('no-clock', !state.timerMode);
-  resetTimer();
-
-  const opened = await initCamera();
-  if (opened && !state.simpleKind) initPose();
+  guide.classList.add('visible');
+  setTimeout(() => guide.classList.remove('visible'), 5000);
 }
 
 // 開く途中で画面を離れたとき、遅れて開いたカメラを止めるための番号
@@ -1725,28 +1314,24 @@ function stopCamera() {
   const video = document.getElementById('cameraVideo');
   video.pause();
   video.srcObject = null;
-  if (video.src) {
-    URL.revokeObjectURL(video.src);
-    video.removeAttribute('src');
-    video.load();
-  }
-  state.fileSource = false;
-  state.latestLandmarks = null;
 }
 
 // 確認画面から撮影画面に戻る
 async function resumeCapture() {
   showScreen('captureScreen');
-  showCaptureTitle(captureDetail);
+  showCaptureTitle();
   document.getElementById('resultPreview').innerHTML = '';
-  const video = document.getElementById('cameraVideo');
-  if (state.fileSource || (state.cameraStream && state.cameraStream.active)) {
-    video.play().catch(() => {});
-    if (!state.simpleKind) initPose();
+  if (state.cameraStream && state.cameraStream.active) {
+    document.getElementById('cameraVideo').play().catch(() => {});
     return;
   }
-  const opened = await initCamera();
-  if (opened && !state.simpleKind) initPose();
+  await initCamera();
+}
+
+async function switchCamera() {
+  if (state.isRecording) return;
+  state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+  await initCamera();
 }
 
 async function initCamera() {
@@ -1755,428 +1340,36 @@ async function initCamera() {
   document.getElementById('cameraFallback').classList.remove('visible');
 
   const video = document.getElementById('cameraVideo');
+  const isPhoto = state.simpleKind === 'photo';
   try {
-    const constraints = {
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: state.facingMode,
-        width: { ideal: state.simpleKind === 'photo' ? 1920 : 1280 },
-        height: { ideal: state.simpleKind === 'photo' ? 1080 : 720 },
+        width: { ideal: isPhoto ? 1920 : 1280 },
+        height: { ideal: isPhoto ? 1080 : 720 },
       },
       audio: false
-    };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    });
     if (request !== cameraRequest) {
       stream.getTracks().forEach(t => t.stop());
       return false;
     }
     state.cameraStream = stream;
     video.muted = true;
-    video.loop = false;
     video.srcObject = stream;
     await video.play();
-
-    // Set canvas size
-    const canvas = document.getElementById('overlayCanvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-
-    document.getElementById('captureStatus').textContent = state.simpleKind ? '撮れます' : '検出中...';
+    document.getElementById('captureStatus').textContent = '撮れます';
     return true;
   } catch (err) {
     if (request !== cameraRequest) return false;
     console.error('Camera error:', err);
     document.getElementById('captureStatus').textContent = 'カメラが開けません';
-    if (state.simpleKind) {
-      document.getElementById('cameraFallback').classList.add('visible');
-      return false;
-    }
-    const guide = document.getElementById('guideOverlay');
-    guide.textContent = 'カメラにアクセスできませんでした。ブラウザの設定でカメラの許可を確認してください。';
-    guide.classList.add('visible');
+    document.getElementById('cameraFallback').classList.add('visible');
     return false;
   }
 }
 
-let poseLoop = 0;
-
-function initPose() {
-  const loop = ++poseLoop;
-  if (state.pose) {
-    requestAnimationFrame(() => processFrame(loop));
-    return;
-  }
-  if (typeof Pose === 'undefined') {
-    document.getElementById('captureStatus').textContent = '骨格ラインなしで撮れます';
-    showToast('骨格ラインの部品を読み込めませんでした。写真と動画はこのまま撮れます');
-    return;
-  }
-
-  const pose = new Pose({
-    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`
-  });
-
-  pose.setOptions({
-    modelComplexity: 1, // 0=lite, 1=full, 2=heavy
-    smoothLandmarks: true,
-    enableSegmentation: false,
-    minDetectionConfidence: 0.5,
-    minTrackingConfidence: 0.5,
-  });
-
-  pose.onResults(onPoseResults);
-  state.pose = pose;
-
-  requestAnimationFrame(() => processFrame(loop));
-}
-
-async function processFrame(loop) {
-  if (loop !== poseLoop || state.currentScreen !== 'captureScreen' || state.simpleKind) return;
-
-  const video = document.getElementById('cameraVideo');
-  if (video.readyState >= 2 && state.pose) {
-    try {
-      state.frameTime = performance.now();
-      await state.pose.send({ image: video });
-    } catch (e) {
-      // Ignore frame errors
-    }
-  }
-  requestAnimationFrame(() => processFrame(loop));
-}
-
-function onPoseResults(results) {
-  if (state.simpleKind || state.currentScreen !== 'captureScreen') return;
-  const canvas = document.getElementById('overlayCanvas');
-  const ctx = canvas.getContext('2d');
-  const video = document.getElementById('cameraVideo');
-
-  // Match canvas to video dimensions
-  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Draw camera image on canvas (for skeleton-only mode or recording)
-  if (state.skeletonOnly) {
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
-  if (results.poseLandmarks) {
-    state.latestLandmarks = results.poseLandmarks;
-    if (!state.isRecording) document.getElementById('captureStatus').textContent = '検出中 ✓';
-
-    if (state.showSkeleton) {
-      drawSkeleton(ctx, results.poseLandmarks, canvas.width, canvas.height);
-    }
-    if (state.showAngles) {
-      drawAngles(ctx, results.poseLandmarks, canvas.width, canvas.height);
-    }
-
-    // Auto counting for tests
-    if (state.currentTemplate && state.currentTemplate.autoCount) {
-      processAutoCount(results.poseLandmarks, state.frameTime);
-    }
-  } else {
-    if (!state.isRecording) document.getElementById('captureStatus').textContent = '人物を映してください';
-    state.latestLandmarks = null;
-  }
-}
-
-function drawSkeleton(ctx, landmarks, w, h) {
-  // Draw connections
-  POSE_CONNECTIONS.forEach(conn => {
-    const from = landmarks[conn.from];
-    const to = landmarks[conn.to];
-    if (!from || !to) return;
-
-    const avgVis = (from.visibility + to.visibility) / 2;
-    if (avgVis < 0.4) return; // Too low confidence
-
-    const alpha = avgVis >= 0.7 ? 1.0 : 0.4;
-    const lineWidth = avgVis >= 0.7 ? 4 : 2;
-    const color = SIDE_COLORS[conn.side].replace('{a}', alpha);
-
-    ctx.beginPath();
-    ctx.moveTo(from.x * w, from.y * h);
-    ctx.lineTo(to.x * w, to.y * h);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-  });
-
-  // Draw joint points
-  const keyJoints = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-  keyJoints.forEach(idx => {
-    const lm = landmarks[idx];
-    if (!lm || lm.visibility < 0.4) return;
-
-    const alpha = lm.visibility >= 0.7 ? 1.0 : 0.5;
-    const radius = lm.visibility >= 0.7 ? 6 : 4;
-    const side = [11, 13, 15, 23, 25, 27].includes(idx) ? 'left' :
-                 [12, 14, 16, 24, 26, 28].includes(idx) ? 'right' : 'center';
-    const color = SIDE_COLORS[side].replace('{a}', alpha);
-
-    ctx.beginPath();
-    ctx.arc(lm.x * w, lm.y * h, radius, 0, 2 * Math.PI);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.8})`;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  });
-}
-
-function drawAngles(ctx, landmarks, w, h) {
-  bodyAngles(landmarks, w, h).forEach(a => drawAngleLabel(ctx, a.x, a.y, a.text));
-}
-
-/** 肩・骨盤・体幹の傾き。左右は、映っている本人から見た左右 */
-function bodyAngles(landmarks, w, h) {
-  const seen = i => landmarks[i] && landmarks[i].visibility > 0.6;
-  if (![11, 12, 23, 24].every(seen)) return [];
-  const point = i => ({ x: landmarks[i].x * w, y: landmarks[i].y * h });
-  const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const degrees = (rise, run) => Math.round(Math.atan2(rise, run) * 180 / Math.PI);
-
-  const [ls, rs, lh, rh] = [11, 12, 23, 24].map(point);
-  const shoulder = middle(ls, rs);
-  const hip = middle(lh, rh);
-  const leanX = shoulder.x - hip.x;
-  const lean = degrees(Math.abs(leanX), hip.y - shoulder.y);
-  if (lean > 45) return [{ ...shoulder, text: '寝た姿勢の角度は出せません' }];
-
-  const angles = [];
-  // 横向きでは肩と骨盤の左右が重なり、傾きを正しく出せない
-  const facing = Math.hypot(ls.x - rs.x, ls.y - rs.y) >= 0.4 * Math.hypot(leanX, hip.y - shoulder.y);
-  let side = '';
-  if (facing) {
-    [['肩', ls, rs, shoulder], ['骨盤', lh, rh, hip]].forEach(([name, left, right, at]) => {
-      const tilt = degrees(Math.abs(left.y - right.y), Math.abs(left.x - right.x));
-      angles.push({ ...at, text: tilt === 0 ? `${name}: ほぼ水平` : `${name}: ${left.y > right.y ? '左' : '右'}が約${tilt}°低い` });
-    });
-    side = (leanX > 0) === (ls.x > rs.x) ? '左へ' : '右へ';
-  } else if (seen(0)) {
-    side = (leanX > 0) === (point(0).x > shoulder.x) ? '前へ' : '後ろへ';
-  }
-  angles.push({ ...middle(shoulder, hip), text: lean === 0 ? '体幹: ほぼまっすぐ' : `体幹: ${side}約${lean}°` });
-  return angles;
-}
-
-function drawAngleLabel(ctx, x, y, text) {
-  // 映像の大きさに合わせる。決まった大きさだと、スマホでは小さくて読めない
-  const size = Math.max(14, Math.round(Math.max(ctx.canvas.width, ctx.canvas.height) / 45));
-  ctx.font = `bold ${size}px sans-serif`;
-  const pad = Math.round(size * 0.4);
-  const width = ctx.measureText(text).width;
-  const left = Math.max(pad, Math.min(x - width / 2, ctx.canvas.width - width - pad));
-  const base = Math.max(size + pad, y - pad * 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.7)';
-  ctx.fillRect(left - pad, base - size - pad / 2, width + pad * 2, size + pad * 1.6);
-  ctx.fillStyle = '#fbbf24';
-  ctx.fillText(text, left, base);
-}
-
-// ===== 立ち座りを自動で数える（5STS / CS-30） =====
-// 腰の上がり具合を、すねの長さを1として見る。立つ・座るの境目をずらし、体のゆれを数えない
-const STAND_RISE = 0.45;
-const SIT_RISE = 0.25;
-const MIDWAY_RISE = 0.15; // 時間が来たとき、これより上がっていれば立ち上がりの途中とみなす
-const SEATED_MS = 250;    // 腰がこれだけ下がらなければ、座りきったとみなす
-
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-/** 腰の高さとすねの長さ。横から撮ると奥の脚は隠れるため、見えている脚だけを使う */
-function measureLegs(landmarks) {
-  const legs = [[23, 25, 27], [24, 26, 28]].filter(leg => leg.every(i => landmarks[i] && landmarks[i].visibility >= 0.5));
-  if (!legs.length) return null;
-  const height = part => legs.reduce((sum, leg) => sum + landmarks[leg[part]].y, 0) / legs.length;
-  const shin = height(2) - height(1);
-  return shin > 0.03 ? { hip: height(0), shin } : null;
-}
-
-function newSitStand() {
-  return { recent: [], seat: null, standing: false, rise: 0, lowest: 0, lowestAt: 0 };
-}
-
-function processAutoCount(landmarks, at) {
-  const legs = measureLegs(landmarks);
-  if (!legs) {
-    if (!state.isRecording) document.getElementById('captureStatus').textContent = '腰から足首まで映してください';
-    return;
-  }
-  const s = state.sitStand;
-  s.recent.push({ at, ...legs });
-  while (at - s.recent[0].at > 1000 && s.recent.length > 5) s.recent.shift();
-  const hip = median(s.recent.slice(-3).map(r => r.hip));
-  const shin = median(s.recent.map(r => r.shin));
-
-  // 始める前は、座っている高さを覚えておくだけ
-  if (!state.timerRunning) { s.seat = median(s.recent.map(r => r.hip)); return; }
-
-  if (s.seat === null || (!s.standing && hip > s.seat)) s.seat = hip;
-  const rise = (s.seat - hip) / shin;
-  s.rising = rise > s.rise;
-  s.rise = rise;
-
-  if (!s.standing && rise > STAND_RISE) {
-    s.standing = true;
-    setCount(state.autoCount + 1);
-  } else if (s.standing && rise < SIT_RISE) {
-    s.standing = false;
-    s.seat = hip;
-    s.lowest = hip;
-    s.lowestAt = at;
-  }
-
-  // 決まった回数を終えて座りきったら、その時刻で時計を止める
-  const target = state.currentTemplate.targetCount;
-  if (target && state.autoCount >= target && !s.standing && s.lowestAt) {
-    if (hip > s.lowest + 0.02 * shin) {
-      s.lowest = hip;
-      s.lowestAt = at;
-    } else if (at - s.lowestAt >= SEATED_MS) {
-      stopTimer(s.lowestAt);
-    }
-  }
-}
-
-function setCount(count) {
-  state.autoCount = Math.max(0, count);
-  const auto = state.currentTemplate && state.currentTemplate.autoCount;
-  document.getElementById('timerCount').innerHTML = auto
-    ? `<button class="count-btn" onclick="setCount(state.autoCount - 1)" aria-label="1回へらす">−</button><span>${state.autoCount}回</span><button class="count-btn" onclick="setCount(state.autoCount + 1)" aria-label="1回ふやす">＋</button>`
-    : '';
-}
-
-// ===== TOGGLE CONTROLS =====
-function toggleSkeletonDisplay() {
-  state.showSkeleton = !state.showSkeleton;
-  document.getElementById('toggleSkeleton').classList.toggle('active', state.showSkeleton);
-}
-
-function toggleAngles() {
-  state.showAngles = !state.showAngles;
-  document.getElementById('toggleAngles').classList.toggle('active', state.showAngles);
-}
-
-function toggleSkeletonOnly() {
-  state.skeletonOnly = !state.skeletonOnly;
-  document.getElementById('toggleSkeletonOnly').classList.toggle('active', state.skeletonOnly);
-  const video = document.getElementById('cameraVideo');
-  video.style.opacity = state.skeletonOnly ? '0' : '1';
-}
-
-async function switchCamera() {
-  if (state.fileSource || (state.isRecording && state.simpleKind)) return;
-  state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
-  await initCamera();
-}
-
-// ===== TIMER =====
-function toggleTimer() {
-  if (state.timerRunning) {
-    stopTimer();
-  } else {
-    startTimer();
-  }
-}
-
-function startTimer() {
-  // 前の計測は続けず、いつも0から計る（回数と時間がずれないように）
-  const recent = state.sitStand ? state.sitStand.recent : [];
-  resetTimer();
-  state.sitStand.recent = recent;
-  if (recent.length) state.sitStand.seat = median(recent.map(r => r.hip));
-  state.timerRunning = true;
-  state.timerStart = performance.now();
-  state.measuredAt = new Date().toISOString();
-  showTimerButtons();
-
-  const limit = (state.timerMode === 'countdown' ? state.timerDuration : (state.currentTemplate.timerLimit || 0)) * 1000;
-  state.timerInterval = setInterval(() => {
-    state.timerElapsed = performance.now() - state.timerStart;
-    if (limit && state.timerElapsed >= limit) {
-      if (state.timerMode === 'countdown') countUnfinishedStand();
-      stopTimer(state.timerStart + limit);
-      return;
-    }
-    updateTimerDisplay();
-  }, 100);
-}
-
-// 時間が来たとき立ち上がりの途中なら、1回に数える
-function countUnfinishedStand() {
-  const s = state.sitStand;
-  if (state.currentTemplate.autoCount && !s.standing && s.rising && s.rise > MIDWAY_RISE) setCount(state.autoCount + 1);
-}
-
-function stopTimer(at) {
-  clearInterval(state.timerInterval);
-  if (state.timerRunning) {
-    state.timerElapsed = Math.max(0, (at || performance.now()) - state.timerStart);
-    state.timerRunning = false;
-  }
-  updateTimerDisplay();
-  showTimerButtons();
-}
-
-function resetTimer() {
-  clearInterval(state.timerInterval);
-  state.timerRunning = false;
-  state.timerElapsed = 0;
-  state.measuredAt = null;
-  state.sitStand = newSitStand();
-  setCount(0);
-  updateTimerDisplay();
-  showTimerButtons();
-}
-
-function showTimerButtons() {
-  const start = document.getElementById('timerStartBtn');
-  const done = !state.timerRunning && state.timerElapsed > 0;
-  start.textContent = state.timerRunning ? '停止' : done ? 'もう一度計る' : '開始';
-  start.classList.toggle('timer-stop', state.timerRunning);
-  start.classList.toggle('timer-start', !state.timerRunning);
-
-  // 時計で決まらない検査（距離・点数）は、いつでも結果を入れられる
-  const result = state.currentTemplate && state.currentTemplate.result;
-  const record = document.getElementById('timerRecordBtn');
-  const free = result && (result.from === 'input' || result.from === 'parts');
-  record.textContent = free ? '結果を入れる' : 'この結果を記録する';
-  record.classList.toggle('visible', !!result && !state.timerRunning && (free || done));
-}
-
-function secondsText(ms) {
-  return (Math.round(ms / 100) / 10).toFixed(1);
-}
-
-function updateTimerDisplay() {
-  const display = document.getElementById('timerDisplay');
-  let ms;
-  if (state.timerMode === 'countdown' && state.timerDuration > 0) {
-    ms = Math.max(0, state.timerDuration * 1000 - state.timerElapsed);
-  } else {
-    ms = state.timerElapsed;
-  }
-  const tenths = Math.round(ms / 100);
-  const min = Math.floor(tenths / 600);
-  const sec = Math.floor(tenths / 10) % 60;
-  display.textContent = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenths % 10}`;
-}
-
-// ===== かんたん撮影（写真だけ・動画だけ） =====
-const SIMPLE_TEMPLATES = {
-  photo: { code: '写真', name: '', simple: 'photo' },
-  video: { code: '動画', name: '', simple: 'video' },
-};
-
+// ===== 写真・動画を撮る =====
 // 保存先が1回で受け取れる大きさに収めるための上限
 const MAX_RECORD_SEC = 90;
 const VIDEO_BITS_PER_SEC = 2000000;
@@ -2187,18 +1380,15 @@ function currentUserTitle() {
   return user ? `${user.name} さん` : '';
 }
 
-// だれを撮っているかを、どの撮影画面でもいちばん大きく出す
-let captureDetail = '';
-function showCaptureTitle(detail) {
-  captureDetail = detail;
-  document.getElementById('captureTitle').innerHTML =
-    escapeHtml(currentUserTitle()) + (detail ? `<small>${escapeHtml(detail)}</small>` : '');
+// だれを撮っているかを、撮影画面でいちばん大きく出す
+function showCaptureTitle() {
+  document.getElementById('captureTitle').textContent = currentUserTitle();
 }
 
 function startSimpleCapture(kind) {
   requireUser(() => {
-    state.currentTemplate = SIMPLE_TEMPLATES[kind];
-    startCapture(state.currentTemplate);
+    state.simpleKind = kind;
+    startCapture();
   });
 }
 
@@ -2209,7 +1399,6 @@ function switchSimpleKind() {
 
 function updateSimpleToolbar() {
   const isVideo = state.simpleKind === 'video';
-  document.getElementById('captureScreen').classList.toggle('simple', !!state.simpleKind);
   document.getElementById('cameraFallback').classList.remove('visible');
   const bar = document.getElementById('simpleToolbar');
   bar.classList.toggle('video', isVideo);
@@ -2237,19 +1426,20 @@ function cameraReady() {
   return false;
 }
 
-function savePhotoFrom(source, w, h) {
+function savePhotoFrom(source, w, h, taken = null) {
   const scale = Math.min(1, 1920 / Math.max(w, h));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-  canvas.toBlob(blob => finishCapture(blob, 'image'), 'image/jpeg', 0.92);
+  canvas.toBlob(blob => finishCapture(blob, 'image', taken), 'image/jpeg', 0.92);
 }
 
-function finishCapture(blob, type) {
+function finishCapture(blob, type, taken = null) {
   if (!blob || !blob.size) { showToast('うまく撮れませんでした。もう一度お願いします'); return; }
   state.lastResultBlob = blob;
   state.lastResultType = type;
+  state.lastResultTaken = taken;
   showResult();
 }
 
@@ -2257,69 +1447,34 @@ function openNativeCamera() {
   document.getElementById(state.simpleKind === 'video' ? 'nativeVideoInput' : 'nativePhotoInput').click();
 }
 
-document.getElementById('nativePhotoInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  img.onload = () => { savePhotoFrom(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); };
-  img.onerror = () => { showToast('この写真は読み込めませんでした'); URL.revokeObjectURL(url); };
-  img.src = url;
-});
-
-document.getElementById('nativeVideoInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  if (file.size > MAX_FILE_BYTES) {
-    showToast('動画が大きすぎて保存できません。短めに撮り直してください');
+/** 選んだファイルを、撮ったものと同じ形にして確認画面へ出す。taken は取り込みのときの撮影日時 */
+function useFile(file, taken) {
+  if (file.type.startsWith('video/')) {
+    if (file.size > MAX_FILE_BYTES) {
+      showToast('動画が大きすぎて保存できません。1分ほどの短い動画にしてください');
+      return;
+    }
+    finishCapture(file, 'video', taken);
     return;
   }
-  finishCapture(file, 'video');
-});
-
-// ===== SCREENSHOT =====
-function takeScreenshot() {
-  if (!cameraReady()) return;
-  const video = document.getElementById('cameraVideo');
-  const overlay = document.getElementById('overlayCanvas');
-
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth || 1280;
-  canvas.height = video.videoHeight || 720;
-  const ctx = canvas.getContext('2d');
-
-  // Draw video frame
-  if (!state.skeletonOnly) {
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  } else {
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
-  // Draw skeleton overlay
-  ctx.drawImage(overlay, 0, 0, canvas.width, canvas.height);
-
-  // Add timestamp and template info
-  const now = new Date();
-  const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  ctx.fillRect(8, canvas.height - 36, ctx.measureText(ts).width + 20, 28);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(ts, 18, canvas.height - 14);
-
-  if (state.currentTemplate) {
-    const label = `${state.currentTemplate.code} ${state.currentTemplate.name}`;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(8, 8, ctx.measureText(label).width + 20, 28);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(label, 18, 28);
-  }
-
-  canvas.toBlob(blob => finishCapture(blob, 'image'), 'image/png');
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => { savePhotoFrom(img, img.naturalWidth, img.naturalHeight, taken); URL.revokeObjectURL(url); };
+  img.onerror = () => { showToast('この写真は読み込めませんでした'); URL.revokeObjectURL(url); };
+  img.src = url;
 }
+
+function onFileChosen(inputId, use) {
+  document.getElementById(inputId).addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) use(file);
+  });
+}
+
+onFileChosen('nativePhotoInput', file => useFile(file, null));
+onFileChosen('nativeVideoInput', file => useFile(file, null));
+onFileChosen('importInput', file => useFile(file, new Date(file.lastModified)));
 
 // ===== RECORDING =====
 function toggleRecording() {
@@ -2344,32 +1499,9 @@ function createRecorder(stream) {
 
 function startRecording() {
   if (!cameraReady()) return;
-  const video = document.getElementById('cameraVideo');
-  const overlay = document.getElementById('overlayCanvas');
-
-  // Create composite canvas for recording
-  const recCanvas = document.createElement('canvas');
-  recCanvas.width = video.videoWidth || 1280;
-  recCanvas.height = video.videoHeight || 720;
-  const recCtx = recCanvas.getContext('2d');
-
-  // Composite loop
-  const drawComposite = () => {
-    if (!state.isRecording) return;
-    if (!state.skeletonOnly) {
-      recCtx.drawImage(video, 0, 0, recCanvas.width, recCanvas.height);
-    } else {
-      recCtx.fillStyle = '#111827';
-      recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
-    }
-    recCtx.drawImage(overlay, 0, 0, recCanvas.width, recCanvas.height);
-    requestAnimationFrame(drawComposite);
-  };
-
-  const stream = state.simpleKind ? state.cameraStream : recCanvas.captureStream(30);
   let recorder;
   try {
-    recorder = createRecorder(stream);
+    recorder = createRecorder(state.cameraStream);
   } catch (e) {
     console.error('Recorder error:', e);
     showToast('この端末では録画を始められませんでした');
@@ -2390,9 +1522,7 @@ function startRecording() {
   recorder.start(1000);
   state.mediaRecorder = recorder;
   state.isRecording = true;
-  if (!state.simpleKind) drawComposite();
 
-  document.getElementById('recordBtn').classList.add('recording');
   const status = document.getElementById('captureStatus');
   status.classList.add('recording');
   const startedAt = performance.now();
@@ -2418,9 +1548,8 @@ function endRecordingDisplay() {
   if (!state.isRecording) return;
   state.isRecording = false;
   clearInterval(state.recordTimer);
-  document.getElementById('recordBtn').classList.remove('recording');
   const status = document.getElementById('captureStatus');
-  status.textContent = state.simpleKind ? '撮れます' : '検出中...';
+  status.textContent = '撮れます';
   status.classList.remove('recording');
   updateSimpleToolbar();
 }
@@ -2429,23 +1558,29 @@ function endRecordingDisplay() {
 function showResult() {
   showScreen('resultScreen');
   showResultOwner();
+  const imported = !!state.lastResultTaken;
+  document.getElementById('retakeBtn').textContent = imported ? 'やめる' : '撮り直す';
+  document.getElementById('resultTaken').style.display = imported ? '' : 'none';
+  if (imported) document.getElementById('resultTakenInput').value = localInputTime(state.lastResultTaken);
   const preview = document.getElementById('resultPreview');
   preview.innerHTML = '';
 
   if (state.lastResultType === 'image') {
     const img = document.createElement('img');
-    img.src = URL.createObjectURL(state.lastResultBlob);
+    img.src = mediaUrl(state.lastResultBlob);
     preview.appendChild(img);
   } else if (state.lastResultType === 'video') {
     const vid = document.createElement('video');
-    vid.src = URL.createObjectURL(state.lastResultBlob);
-    vid.controls = true;
-    vid.autoplay = true;
-    vid.loop = true;
-    vid.muted = true;
-    vid.playsInline = true;
+    vid.src = mediaUrl(state.lastResultBlob);
+    Object.assign(vid, { controls: true, autoplay: true, loop: true, muted: true, playsInline: true });
     preview.appendChild(vid);
   }
+}
+
+/** 撮り直す。端末から取り込んだものなら、一覧に戻る */
+function leaveResult() {
+  document.getElementById('resultPreview').innerHTML = '';
+  if (state.lastResultTaken) showScreen('historyScreen'); else resumeCapture();
 }
 
 function showResultOwner() {
@@ -2462,6 +1597,11 @@ function buildTimestampName(now) {
   return `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${String(now.getSeconds()).padStart(2,'0')}`;
 }
 
+/** 日時の欄に入れる形（この端末の時刻で、分まで） */
+function localInputTime(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 const FILE_EXTENSIONS = {
   'image/png': 'png', 'image/jpeg': 'jpg',
   'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
@@ -2471,44 +1611,28 @@ function extensionFor(blob, type) {
   return FILE_EXTENSIONS[blob.type] || (type === 'image' ? 'png' : 'webm');
 }
 
-function currentSkeletonJson(now) {
-  if (state.simpleKind || !state.latestLandmarks) return null;
-  return {
-    template: state.currentTemplate ? state.currentTemplate.code : null,
-    timestamp: now.toISOString(),
-    landmarks: state.latestLandmarks.map(lm => ({
-      x: lm.x, y: lm.y, z: lm.z, visibility: lm.visibility
-    }))
-  };
-}
+const templateFor = type => type === 'video' ? '動画' : '写真';
 
-// 端末へのダウンロード（従来の保存動作）
 function downloadResult() {
   if (!state.lastResultBlob) return;
-
-  const ext = extensionFor(state.lastResultBlob, state.lastResultType);
-  const now = new Date();
-  const ts = buildTimestampName(now);
-  const tmplName = state.currentTemplate ? `_${state.currentTemplate.code}` : '';
-  const filename = `姿勢観察${tmplName}_${ts}.${ext}`;
-
   const a = document.createElement('a');
   a.href = URL.createObjectURL(state.lastResultBlob);
-  a.download = filename;
+  a.download = `姿勢観察_${templateFor(state.lastResultType)}_${buildTimestampName(state.lastResultTaken || new Date())}.${extensionFor(state.lastResultBlob, state.lastResultType)}`;
   a.click();
   URL.revokeObjectURL(a.href);
-
-  if (currentSkeletonJson(now) && state.lastResultType === 'image') {
-    const jsonData = currentSkeletonJson(now);
-    const jsonBlob = new Blob([JSON.stringify(jsonData, null, 2)], { type: 'application/json' });
-    const jsonA = document.createElement('a');
-    jsonA.href = URL.createObjectURL(jsonBlob);
-    jsonA.download = `姿勢観察${tmplName}_${ts}_skeleton.json`;
-    jsonA.click();
-    URL.revokeObjectURL(jsonA.href);
-  }
-
   showToast('端末に書き出しました');
+}
+
+/** 記録の撮影日時。取り込んだものは、確かめてもらった日時にする */
+async function resultTime() {
+  if (!state.lastResultTaken) return new Date();
+  const input = document.getElementById('resultTakenInput').value;
+  let taken = input === localInputTime(state.lastResultTaken) ? state.lastResultTaken : new Date(input);
+  if (isNaN(taken.getTime()) || taken > new Date()) return null;
+  // 記録は撮影日時で見分けるため、同じ日時の記録があれば1秒ずらす
+  const used = [...(await dbGetAll()).map(r => Date.parse(r.timestamp)), ...(records ? records.items.map(i => i.time) : [])];
+  while (used.some(time => Math.abs(time - taken) < 1000)) taken = new Date(taken.getTime() + 1000);
+  return taken;
 }
 
 // 保存（まず端末に残し、続けて保存先へ送る）
@@ -2518,26 +1642,26 @@ async function saveResult() {
   if (btn.disabled) return;
   btn.disabled = true;
 
-  const now = new Date();
-  const currentUser = getCurrentUser();
-  const session = getSession();
-  const record = {
-    facilityId: session ? session.facilityId : null,
-    user: currentUser ? currentUser.name : null,
-    template: state.currentTemplate ? state.currentTemplate.code : null,
-    templateName: state.currentTemplate ? state.currentTemplate.name : '',
-    type: state.lastResultType,
-    blob: state.lastResultBlob,
-    skeleton: (state.lastResultType === 'image') ? currentSkeletonJson(now) : null,
-    timestamp: now.toISOString(),
-    uploaded: false,
-  };
-
   try {
-    await dbAdd(record);
+    const imported = !!state.lastResultTaken;
+    const taken = await resultTime();
+    if (!taken) { showToast('撮った日時を確かめてください'); return; }
+    const record = {
+      facilityId: getSession().facilityId,
+      user: getCurrentUser().name,
+      template: templateFor(state.lastResultType),
+      type: state.lastResultType,
+      blob: state.lastResultBlob,
+      timestamp: taken.toISOString(),
+      uploaded: false,
+    };
+    record.id = await dbAdd(record);
     state.lastResultBlob = null;
-    showToast('保存しました。保存先へ送っています…');
-    resumeCapture();
+    document.getElementById('resultPreview').innerHTML = '';
+    if (imported) openTaken(record, 'import');
+    else if (isAutoAnalysis()) openTaken(record, 'camera');
+    else resumeCapture();
+    showToast('保存しました ✓');
     sendPending(true);
   } catch (err) {
     console.error('Save error:', err);
@@ -2547,7 +1671,7 @@ async function saveResult() {
   }
 }
 
-// ===== 保存先へまだ送れていない記録 =====
+// ===== 保存先へまだ送れていない分（写真・動画と、分析・コメント・測った値） =====
 let sending = false;
 let sendAgain = false;
 
@@ -2557,26 +1681,60 @@ async function pendingRecords() {
   return (await dbGetAll()).filter(r => !r.uploaded && r.facilityId === session.facilityId);
 }
 
+async function pendingNotes() {
+  const session = getSession();
+  if (!session) return [];
+  return (await dbGetAll('outbox')).filter(note => note.facilityId === session.facilityId);
+}
+
+/** 分析・コメント・測った値は、電波がなくても失わないよう、先に端末へ残してから送る */
+async function keepNote(payload) {
+  const session = getSession();
+  if (!session) throw new Error('未ログイン');
+  await dbAdd({ facilityId: session.facilityId, payload }, 'outbox');
+  sendPending(false);
+}
+
+async function sendNote(note) {
+  const session = getSession();
+  if (!session || session.facilityId !== note.facilityId) throw new Error('別の事業所の記録です');
+  await gasCall(note.payload);
+  if (records) records.sent.push(note.payload); // 開いている一覧は、送る前に読んだものなので足しておく
+  await dbDelete(note.id, 'outbox');
+}
+
 async function sendPending(announce) {
   if (!getSession()) return;
   if (sending) { sendAgain = true; return; }
   sending = true;
   let ok = 0;
   let failed = 0;
+  const attempt = async send => {
+    try {
+      await send();
+      ok++;
+      return true;
+    } catch (err) {
+      console.error('Upload error:', err);
+      failed++;
+      return false;
+    }
+  };
+  const giveUp = () => !navigator.onLine || !getSession();
   try {
     do {
       sendAgain = false;
       failed = 0;
       for (const rec of await pendingRecords()) {
-        try {
-          await uploadRecordToGas(rec);
-          await dbPatch(rec.id, { uploaded: true });
-          ok++;
-        } catch (err) {
-          console.error('Upload error:', err);
-          failed++;
-          if (!navigator.onLine || !getSession()) break;
-        }
+        if (!await attempt(async () => { await uploadRecordToGas(rec); await dbPatch(rec.id, { uploaded: true }); }) && giveUp()) break;
+      }
+      // 同じ写真・動画への書きこみは、書いた順を守る（直す前の文が、後から届かないように）
+      const stuck = new Set();
+      for (const note of await pendingNotes()) {
+        const { user, recordTimestamp, timestamp } = note.payload;
+        const target = `${user}|${recordTimestamp || timestamp}`;
+        if (giveUp()) { failed++; break; }
+        if (!stuck.has(target) && !await attempt(() => sendNote(note))) stuck.add(target);
       }
     } while (sendAgain && getSession());
   } catch (err) {
@@ -2587,17 +1745,17 @@ async function sendPending(announce) {
   }
   if (failed) {
     if (announce) showToast('保存先に送れませんでした。端末には残っています。電波のよい所でもう一度送ります');
-  } else if (ok) {
+  } else if (ok && announce) {
     showToast('保存先に送りました ✓');
   }
   updatePendingBar();
-  if (ok && state.currentScreen === 'historyScreen' && !state.cloudMode) renderHistory();
+  if (ok && state.currentScreen === 'historyScreen') refreshRecords();
 }
 
 async function updatePendingBar() {
   const bar = document.getElementById('pendingBar');
   let count = 0;
-  try { count = (await pendingRecords()).length; } catch (e) { console.error('DB error:', e); }
+  try { count = (await pendingRecords()).length + (await pendingNotes()).length; } catch (e) { console.error('DB error:', e); }
   bar.classList.toggle('visible', count > 0);
   bar.textContent = `⚠ まだ送れていない記録が${count}件あります（押すと送ります）`;
 }
@@ -2611,45 +1769,8 @@ function stopCapture() {
     state.discardRecording = true;
     stopRecording();
   }
-  stopTimer();
-  showScreen(state.simpleKind || state.fileSource ? 'homeScreen' : 'templateScreen');
+  showScreen('homeScreen');
 }
-
-// ===== VIDEO FILE LOAD =====
-document.getElementById('loadVideoBtn').addEventListener('click', () => {
-  requireUser(() => document.getElementById('videoFileInput').click());
-});
-
-document.getElementById('videoFileInput').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  e.target.value = '';
-
-  state.currentTemplate = { code: 'V', name: '動画読込' };
-  state.simpleKind = null;
-  updateSimpleToolbar();
-  stopCamera();
-  showScreen('captureScreen');
-  showCaptureTitle('動画読込: ' + file.name);
-
-  const video = document.getElementById('cameraVideo');
-
-  state.fileSource = true;
-  video.src = URL.createObjectURL(file);
-  video.muted = false;
-  video.loop = true;
-  await video.play();
-
-  const canvas = document.getElementById('overlayCanvas');
-  canvas.width = video.videoWidth || 1280;
-  canvas.height = video.videoHeight || 720;
-
-  document.getElementById('captureStatus').textContent = '解析中...';
-  document.getElementById('timerOverlay').classList.remove('visible');
-
-  initPose();
-});
 
 // ===== TOAST =====
 let toastTimer = null;
@@ -2685,6 +1806,7 @@ function setSession(session) {
 
 function clearSession() {
   localStorage.removeItem('postureAppSession');
+  jobs.forEach(job => job.stop.abort()); // 別の事業所の記録として残さない
 }
 
 async function doLogin() {
@@ -2755,6 +1877,7 @@ function enterApp() {
   updateUserLabel();
   showScreen('homeScreen');
   sendPending(false);
+  syncUsers();
 }
 
 function openAccountModal() {
@@ -2835,6 +1958,7 @@ async function syncUsers() {
   if (!getSession()) return;
   try {
     const result = await gasCall({ action: 'listUsers' });
+    localStorage.setItem(facilityKey('postureAutoAnalysis'), result.autoAnalysis === false ? 'off' : 'on');
     const users = getLocalUsers();
     result.users.forEach(remote => {
       const existing = users.find(u => u.name === remote.name);
@@ -2985,10 +2109,6 @@ function askSameName(name, existing) {
   };
 }
 
-function startCaptureFlow() {
-  requireUser(() => showScreen('templateScreen'));
-}
-
 // ===== 事業所どうしの共有（同じ法人の中だけ。相手は見るだけ） =====
 const NO_CONNECTION = '保存先につながりませんでした。電波を確かめて、もう一度お試しください。';
 let shareRequest = 0; // 開き直したとき、前の返事で画面を書きかえないための番号
@@ -3011,18 +2131,28 @@ function messageCard(text, retry) {
   return card;
 }
 
+/** 共有の画面は、上にご家族向け、下にほかの事業所 */
+function showShare(...cards) {
+  const family = shareSection('ご本人・ご家族に見せる', '評価表に何を載せるかを選び、QRコードを渡します。ケアマネジャーにも使えます。');
+  const btn = document.createElement('button');
+  btn.className = 'main-btn';
+  btn.textContent = '評価表を決める・QRコードを出す';
+  btn.onclick = () => requireUser(openReportSettings);
+  family.appendChild(btn);
+  document.getElementById('shareBody').replaceChildren(family, ...cards);
+}
+
 async function openShare() {
   showScreen('shareScreen');
   const request = ++shareRequest;
-  const box = document.getElementById('shareBody');
-  box.replaceChildren(messageCard('読み込んでいます…'));
+  showShare(messageCard('ほかの事業所との共有を読み込んでいます…'));
   const user = getCurrentUser();
   try {
     const info = await gasCall({ action: 'getShareInfo', user: user ? user.name : '' });
     if (request === shareRequest) renderShare(info, user);
   } catch (err) {
     console.error('Share info error:', err);
-    if (request === shareRequest) box.replaceChildren(messageCard(shareMessage(err), openShare));
+    if (request === shareRequest) showShare(messageCard(shareMessage(err), openShare));
   }
 }
 
@@ -3046,17 +2176,16 @@ function shareSection(title, hint) {
 }
 
 function renderShare(info, user) {
-  const box = document.getElementById('shareBody');
   if (info.together) {
-    box.replaceChildren(messageCard('この法人は、すべての事業所で記録をまとめて使う設定です。共有のボタンは要りません。'));
+    showShare(messageCard('この法人は、すべての事業所で記録をまとめて使う設定です。共有のボタンは要りません。'));
     return;
   }
 
   const give = shareSection(
-    user ? `${user.name} さんの記録を見せる事業所` : '記録を見せる事業所',
+    user ? `${user.name} さんの記録を、ほかの事業所に見せる` : 'ほかの事業所に見せる',
     !user ? '最初の画面で利用者を選ぶと、見せる事業所を決められます。'
       : !info.partners.length ? '同じ法人の中に、ほかの事業所がまだ登録されていません。'
-      : '選んだ事業所の職員が、この方の写真・動画・助言・測定値を見られます。相手は見るだけで、足したり消したりはできません。');
+      : '選んだ事業所の職員が、この方の写真・動画・分析の結果・コメント・測定値を見られます。相手は見るだけで、足したり消したりはできません。');
   if (user) {
     info.partners.forEach(partner => give.appendChild(shareRow(
       partner.name, partner.shared ? '共有しています' : '共有していません', partner.shared ? 'on' : '',
@@ -3069,7 +2198,7 @@ function renderShare(info, user) {
   info.received.forEach(shared => receive.appendChild(shareRow(
     `${shared.user} さん`, `${shared.fromName} から`, '', '見る', '', () => openShared(shared))));
 
-  box.replaceChildren(give, receive);
+  showShare(give, receive);
 }
 
 async function setShare(user, partner, on, btn) {
@@ -3110,7 +2239,7 @@ async function openShared(shared) {
   if (request !== shareRequest) return;
 
   const files = shareSection('📷 写真・動画', result.files.length ? '' : 'まだありません。');
-  result.files.forEach(rec => files.appendChild(cloudCard(rec, { action: 'getSharedFile', ...source })));
+  result.files.forEach(rec => files.appendChild(sharedCard(rec, { action: 'getSharedFile', ...source })));
   const texts = (title, rows) => {
     const section = shareSection(title, rows.length ? '' : 'まだありません。');
     rows.forEach(([date, ...cells]) => {
@@ -3121,13 +2250,23 @@ async function openShared(shared) {
     });
     return section;
   };
-  box.replaceChildren(files, texts('💬 助言', result.advice), texts('📊 測定値', result.measure));
+  box.replaceChildren(files, texts('📐 分析の結果', result.analysis), texts('💬 セラピストのコメント', result.advice), texts('📊 測定値', result.measure));
+}
+
+function sharedCard(rec, source) {
+  const card = document.createElement('div');
+  card.className = 'history-card';
+  card.innerHTML = `<button class="history-open"><span class="history-thumb">${rec.mimeType.startsWith('video/') ? '🎬' : '🖼'}</span>
+    <span class="history-info"><span class="h-code">${escapeHtml(rec.category)}</span><span class="h-date">${dateText(rec.date)}</span></span></button>`;
+  card.firstChild.onclick = () => viewCloudFile(rec, source);
+  return card;
 }
 
 // ===== 評価表に載せるもの（利用者ごとに決める） =====
 const REPORT_KINDS = {
   photo: { title: '📷 写真', name: '写真', unit: '枚' },
-  advice: { title: '💬 セラピストの助言', name: '助言', unit: '件' },
+  analysis: { title: '📐 分析の結果', name: '分析の結果', unit: '件' },
+  advice: { title: '💬 セラピストのコメント', name: 'コメント', unit: '件' },
   measure: { title: '📊 測定値', name: '測定値', unit: '件' },
 };
 const REPORT_MODES = { none: '載せない', pick: '選んで載せる', auto: '新しいものを自動で' };
@@ -3163,7 +2302,7 @@ async function openReportSettings() {
       saved: JSON.stringify(info.settings),
     });
     let unsent = 0;
-    try { unsent = (await pendingRecords()).filter(r => r.user === user.name).length; } catch (e) { console.error('DB error:', e); }
+    try { unsent = [...await pendingRecords(), ...(await pendingNotes()).map(note => note.payload)].filter(r => r.user === user.name).length; } catch (e) { console.error('DB error:', e); }
     if (report !== current) return;
     renderReportSettings(unsent);
   } catch (err) {
@@ -3180,13 +2319,13 @@ function reportChanged() {
 function closeReportSettings() {
   if (reportChanged() && !confirm('変えた内容はまだ決めていません。捨てて戻りますか？')) return;
   report = null;
-  showScreen('homeScreen');
+  openShare();
 }
 
 function renderReportSettings(unsent) {
   const body = document.getElementById('reportBody');
   body.innerHTML = '<div class="report-summary" id="reportSummary"></div>' +
-    (unsent ? `<div class="report-hint">まだ送れていない記録が${unsent}件あります。写真は、送り終わるとここに出ます。</div>` : '') +
+    (unsent ? `<div class="report-hint">まだ送れていない記録が${unsent}件あります。送り終わると、ここに出ます。</div>` : '') +
     Object.keys(REPORT_KINDS).map(kind => `<div class="report-section" id="report-${kind}"></div>`).join('');
   Object.keys(REPORT_KINDS).forEach(renderReportSection);
   updateReportBar();
@@ -3283,29 +2422,35 @@ function renderReportRows(section, kind) {
   section.appendChild(list);
 }
 
-async function loadReportThumbnails(keys) {
+function loadReportThumbnails(keys) {
   const current = report;
-  const show = () => {
+  return loadThumbnails(keys, current.thumbnails, () => {
     if (report !== current) return;
-    document.querySelectorAll('#report-photo .thumb').forEach(box => {
-      const src = current.thumbnails[box.dataset.key];
-      if (!src || box.querySelector('img')) return;
-      const img = document.createElement('img');
-      img.src = src;
-      img.alt = '';
-      box.textContent = '';
-      box.appendChild(img);
-    });
-  };
+    document.querySelectorAll('#report-photo .thumb').forEach(box => showThumbnail(box, current.thumbnails[box.dataset.key]));
+  });
+}
+
+/** 小さな写真を何枚かずつ読み、届くたびに出す。store に null があるものは、もう頼んである */
+async function loadThumbnails(ids, store, show) {
   show();
-  const missing = keys.filter(key => !current.thumbnails[key]);
+  const missing = ids.filter(id => !(id in store));
+  missing.forEach(id => { store[id] = null; });
   const calls = [];
   for (let i = 0; i < missing.length; i += THUMBNAILS_PER_CALL) {
-    calls.push(gasCall({ action: 'getThumbnails', fileIds: missing.slice(i, i + THUMBNAILS_PER_CALL) })
-      .then(result => { Object.assign(current.thumbnails, result.thumbnails); show(); })
-      .catch(err => console.error('Thumbnail error:', err)));
+    const part = missing.slice(i, i + THUMBNAILS_PER_CALL);
+    calls.push(gasCall({ action: 'getThumbnails', fileIds: part })
+      .then(result => { Object.assign(store, result.thumbnails); show(); })
+      .catch(err => { console.error('Thumbnail error:', err); part.forEach(id => { delete store[id]; }); }));
   }
   await Promise.all(calls);
+}
+
+function showThumbnail(box, src) {
+  if (!src || box.querySelector('img')) return;
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  box.replaceChildren(img);
 }
 
 function setReportMode(kind, mode) {
@@ -3391,100 +2536,19 @@ function showReportQr() {
   document.getElementById('qrModal').classList.add('visible');
 }
 
-// ===== クラウド履歴 =====
-async function toggleCloudHistory() {
-  state.cloudMode = !state.cloudMode;
-  document.getElementById('cloudToggleBtn').classList.toggle('active', state.cloudMode);
-  if (state.cloudMode) {
-    await renderCloudHistory();
-  } else {
-    await renderHistory();
-  }
-}
-
-async function renderCloudHistory() {
-  const list = document.getElementById('historyList');
-  const user = getCurrentUser();
-
-  if (!getSession()) {
-    list.innerHTML = '<div class="history-empty">保存先の記録を見るにはログインが必要です。</div>';
-    return;
-  }
-  if (!user) {
-    list.innerHTML = '<div class="history-empty">先にホーム画面で利用者を選択してください。</div>';
-    return;
-  }
-
-  list.innerHTML = '<div class="history-empty">☁ 読み込み中...</div>';
-  let records;
-  try {
-    const result = await gasCall({ action: 'listRecords', user: user.name });
-    records = result.records;
-  } catch (err) {
-    console.error('Cloud history error:', err);
-    list.innerHTML = '<div class="history-empty">保存先につながりませんでした。電波を確かめて、もう一度開いてください。</div>';
-    return;
-  }
-
-  if (records.length === 0) {
-    list.innerHTML = `<div class="history-empty">${escapeHtml(user.name)} さんの記録は、保存先にまだありません。</div>`;
-    return;
-  }
-
-  list.innerHTML = '';
-  records.forEach(rec => list.appendChild(cloudCard(rec)));
-}
-
-/** 保存先の記録1件分。source は、中身を読むときの頼み方 */
-function cloudCard(rec, source) {
-  const card = document.createElement('div');
-  card.className = 'history-card';
-
-  const thumb = document.createElement('div');
-  thumb.className = 'history-thumb';
-  thumb.textContent = rec.mimeType.startsWith('image/') ? '🖼' :
-                      rec.mimeType.startsWith('video/') ? '🎬' : '📄';
-
-  const info = document.createElement('div');
-  info.className = 'history-info';
-  const d = new Date(rec.date);
-  const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  info.innerHTML = `
-    <span class="h-code">${escapeHtml(rec.category)}</span>
-    <div class="h-date">${dateStr}</div>
-  `;
-
-  const actions = document.createElement('div');
-  actions.className = 'history-actions-col';
-  const viewBtn = document.createElement('button');
-  viewBtn.className = 'h-btn view';
-  viewBtn.textContent = '表示';
-  viewBtn.onclick = () => viewCloudFile(rec, source);
-  actions.appendChild(viewBtn);
-
-  card.appendChild(thumb);
-  card.appendChild(info);
-  card.appendChild(actions);
-  return card;
-}
-
+// ===== 保存先の写真・動画を大きく見る =====
 async function viewCloudFile(rec, source = { action: 'getFileData' }) {
-  showToast('読み込み中...');
+  showToast('読み込んでいます…');
   try {
-    const result = await gasCall({ ...source, fileId: rec.id });
-    const byteChars = atob(result.base64);
-    const bytes = new Uint8Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
-    const blob = new Blob([bytes], { type: result.mimeType });
+    const blob = await cloudBlob({ ...source, fileId: rec.id });
     const url = URL.createObjectURL(blob);
-
     const box = document.getElementById('viewerBox');
     box.innerHTML = '';
-    if (result.mimeType.startsWith('image/')) {
+    if (blob.type.startsWith('image/')) {
       const img = document.createElement('img');
       img.src = url;
       box.appendChild(img);
-    } else if (result.mimeType.startsWith('video/')) {
+    } else if (blob.type.startsWith('video/')) {
       const vid = document.createElement('video');
       vid.src = url;
       vid.controls = true;
@@ -3510,73 +2574,51 @@ function closeViewer() {
 }
 
 // ===== IndexedDB =====
+// records … 写真・動画（送ったあとも端末に残す）／ outbox … まだ送れていない分析・コメント・測った値
 let dbInstance = null;
 function openDB() {
   if (dbInstance) return Promise.resolve(dbInstance);
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('postureApp', 1);
+    const req = indexedDB.open('postureApp', 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('records')) {
         const store = db.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
         store.createIndex('timestamp', 'timestamp');
       }
+      if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true });
     };
-    req.onsuccess = () => { dbInstance = req.result; resolve(dbInstance); };
+    req.onblocked = () => showToast('このアプリを開いているほかの画面を閉じてください');
+    req.onsuccess = () => {
+      dbInstance = req.result;
+      dbInstance.onversionchange = () => { dbInstance.close(); dbInstance = null; };
+      resolve(dbInstance);
+    };
     req.onerror = () => reject(req.error);
   });
 }
 
-async function dbAdd(record) {
+/** 書き終わるまで待ってから、中身を返す */
+async function dbRun(store, mode, action) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('records', 'readwrite');
-    const req = tx.objectStore('records').add(record);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const tx = db.transaction(store, mode);
+    const req = action(tx.objectStore(store));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => reject(tx.error);
   });
 }
 
-async function dbPut(record) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('records', 'readwrite');
-    const req = tx.objectStore('records').put(record);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+const dbAdd = (value, store = 'records') => dbRun(store, 'readwrite', s => s.add(value));
+const dbGetAll = (store = 'records') => dbRun(store, 'readonly', s => s.getAll());
+const dbDelete = (id, store = 'records') => dbRun(store, 'readwrite', s => s.delete(id));
 
-// 送っている間に助言が付いたり削除されたりしても、上書き・復活させない
-async function dbPatch(id, changes) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('records', 'readwrite');
-    const store = tx.objectStore('records');
+// 送っている間に分析が付いたり削除されたりしても、上書き・復活させない
+function dbPatch(id, changes) {
+  return dbRun('records', 'readwrite', store => {
     const req = store.get(id);
     req.onsuccess = () => { if (req.result) store.put({ ...req.result, ...changes }); };
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function dbGetAll() {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('records', 'readonly');
-    const req = tx.objectStore('records').getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function dbDelete(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('records', 'readwrite');
-    const req = tx.objectStore('records').delete(id);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    return req;
   });
 }
 
@@ -3602,382 +2644,806 @@ async function uploadRecordToGas(record) {
     action: 'saveFile',
     user: record.user || '未設定',
     template: record.template || 'V',
-    templateName: record.templateName || '',
     type: record.type,
     filename: `${ts}_${record.template || 'V'}.${ext}`,
     mimeType: record.blob.type || (record.type === 'image' ? 'image/png' : 'video/webm'),
     dataBase64,
-    skeleton: record.skeleton,
     timestamp: record.timestamp,
   });
 }
 
-async function uploadMeasurementToGas(item, value, extra, timestamp) {
-  const currentUser = getCurrentUser();
-  await gasCall({
-    action: 'saveMeasurement',
-    user: currentUser ? currentUser.name : '未設定',
-    item, value, extra, timestamp,
-  });
-  return true;
-}
-
-// ===== HISTORY =====
+// ===== 記録の一覧（この端末の分と、保存先の分を1つにまとめる） =====
+// 1つの写真・動画を、撮影日時で見分ける。分析の結果とコメントは、その写真・動画に付ける
+let records = null;
 const compareSelection = new Set();
+const thumbnails = {};
+const THUMBNAILS_SHOWN = 24; // 小さな絵を保存先から読むのは、新しいものだけ
 
-async function openHistory() {
-  showScreen('historyScreen');
-  compareSelection.clear();
-  updateCompareBtn();
-  state.cloudMode = false;
-  document.getElementById('cloudToggleBtn').classList.remove('active');
-  await renderHistory();
+function openRecords(mode) {
+  requireUser(async () => {
+    const current = records = { mode, user: getCurrentUser().name, cloud: null, sent: [], offline: false, loading: true, items: [], measures: [] };
+    compareSelection.clear();
+    document.getElementById('historyTitle').innerHTML =
+      `${mode === 'analyze' ? '分析する' : '記録を見る'}<small>${escapeHtml(current.user)} さん</small>`;
+    document.getElementById('compareBar').style.display = mode === 'analyze' ? 'none' : '';
+    showScreen('historyScreen');
+    await refreshRecords();
+    try {
+      current.cloud = await gasCall({ action: 'listRecords', user: current.user });
+    } catch (err) {
+      console.error('Records error:', err);
+      current.offline = true;
+    }
+    current.loading = false;
+    if (records === current) await refreshRecords();
+  });
 }
 
-async function renderHistory() {
-  const list = document.getElementById('historyList');
-  let records = [];
+/** 端末の中の様子を読み直して、一覧を作り直す */
+async function refreshRecords() {
+  const current = records;
+  if (!current) return;
+  let local = [];
+  let waiting = [];
   try {
-    records = await dbGetAll();
+    const session = getSession();
+    local = (await dbGetAll()).filter(r => session && (!r.facilityId || r.facilityId === session.facilityId) && r.user === current.user);
+    waiting = (await pendingNotes()).map(note => note.payload);
   } catch (e) {
     console.error('DB error:', e);
   }
+  if (records !== current) return;
+  const mine = list => list.filter(p => p.user === current.user);
+  Object.assign(current, mergeRecords(local, current.cloud, mine(current.sent), mine(waiting)));
+  if (state.currentScreen === 'historyScreen') renderRecords();
+}
 
-  const session = getSession();
-  records = records.filter(r => !r.facilityId || (session && r.facilityId === session.facilityId));
+function takenFromName(name) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z/.exec(name);
+  return m ? `${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z` : null;
+}
 
-  // 利用者を選択中は、その利用者の記録＋利用者未設定の古い記録のみ表示
-  const currentUser = getCurrentUser();
-  if (currentUser) {
-    records = records.filter(r => !r.user || r.user === currentUser.name);
+/** sent は、保存先の一覧を読んだあとに送り終えた分。waiting は、まだ送れていない分 */
+function mergeRecords(local, cloud, sent, waiting) {
+  const items = [];
+  // 表に書いた日時は、千分の一秒が少しずれることがある
+  const itemAt = taken => {
+    const time = Date.parse(taken);
+    let item = items.find(i => Math.abs(i.time - time) < 500);
+    if (!item) { item = { time, taken, type: null, comments: [], markedIds: [], analysis: null }; items.push(item); }
+    return item;
+  };
+  const measures = [];
+
+  local.forEach(rec => Object.assign(itemAt(rec.timestamp), {
+    type: rec.type, local: rec, template: rec.template, baseName: baseNameOf(rec), analysis: rec.analysis || null,
+  }));
+  if (cloud) {
+    cloud.records.forEach(file => {
+      const item = itemAt(takenFromName(file.name) || file.date);
+      if (file.mimeType === 'application/json') { item.pointsId = file.id; return; }
+      if (file.category === 'セラピスト助言') { item.markedIds.push(file.id); return; }
+      Object.assign(item, {
+        type: file.mimeType.startsWith('video/') ? 'video' : 'image', cloudId: file.id,
+        template: file.category, baseName: item.baseName || file.name.replace(/\.[a-z0-9]+$/i, ''),
+      });
+    });
+    cloud.analyses.forEach(a => {
+      const item = itemAt(a.taken);
+      item.type = item.type || (a.kind === '動画' ? 'video' : 'image');
+      item.analysis = { ...a, points: item.analysis && item.analysis.points };
+    });
+    cloud.comments.forEach(c => { if (c.taken) itemAt(c.taken).comments.push({ at: c.at, text: c.text, marked: c.marked }); });
+    cloud.measures.forEach(m => measures.push(m));
   }
-  records.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-
-  if (records.length === 0) {
-    list.innerHTML = '<div class="history-empty">まだ記録がありません。<br>撮影して「保存」すると、ここに履歴が残ります。</div>';
-    return;
-  }
-
-  list.innerHTML = '';
-  records.forEach(rec => {
-    const card = document.createElement('div');
-    card.className = 'history-card';
-
-    const thumb = document.createElement('div');
-    thumb.className = 'history-thumb';
-    if (rec.type === 'image' && rec.blob) {
-      const img = document.createElement('img');
-      img.src = URL.createObjectURL(rec.blob);
-      thumb.appendChild(img);
-    } else {
-      thumb.textContent = '🎬';
+  // この端末で書いた分は、読んでおいた保存先の分より新しい
+  [...sent, ...waiting].forEach((p, i) => {
+    if (p.action === 'saveMeasurement') {
+      if (!measures.some(m => m.at === p.timestamp && m.item === p.item)) measures.push({ at: p.timestamp, item: p.item, value: p.value, extra: p.extra, waiting: i >= sent.length });
+    } else if (p.action === 'saveAnalysis') {
+      const item = itemAt(p.recordTimestamp);
+      item.type = item.type || (p.kind === '動画' ? 'video' : 'image');
+      item.analysis = p.text ? { text: p.text, height: p.height, range: p.range, version: p.version, points: p.points || (item.analysis && item.analysis.points) } : null;
+    } else if (p.action === 'saveAnnotation') {
+      putComment(itemAt(p.recordTimestamp).comments, p);
     }
+  });
+  items.forEach(i => i.comments.sort((a, b) => a.at < b.at ? -1 : 1));
+  return {
+    items: items.filter(i => i.local || i.cloudId || i.analysis || i.comments.length).sort((a, b) => b.time - a.time),
+    measures,
+  };
+}
 
-    const info = document.createElement('div');
-    info.className = 'history-info';
-    const d = new Date(rec.timestamp);
-    const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    const hasAnno = rec.annotation && (rec.annotation.comment || (rec.annotation.strokes && rec.annotation.strokes.length > 0));
-    info.innerHTML = `
-      <span class="h-code">${escapeHtml(rec.template || '─')}</span> ${escapeHtml(rec.templateName || '')}
-      <div class="h-date">${dateStr}</div>
-      ${rec.uploaded ? '<div class="h-uploaded">☁ 保存先に送りました</div>' : '<div class="h-pending">⚠ まだ送れていません</div>'}
-      ${hasAnno ? '<div class="h-comment-mark">💬 助言あり</div>' : ''}
-    `;
+function putComment(comments, payload) {
+  const i = comments.findIndex(c => Math.abs(Date.parse(c.at) - Date.parse(payload.timestamp)) < 500);
+  if (payload.remove) { if (i >= 0) comments.splice(i, 1); return; }
+  const comment = { at: payload.timestamp, text: payload.comment, marked: !!payload.dataBase64 || (i >= 0 && comments[i].marked) };
+  if (i >= 0) comments[i] = comment; else comments.push(comment);
+}
 
-    const actions = document.createElement('div');
-    actions.className = 'history-actions-col';
+/** 保存先でのファイル名（拡張子なし） */
+function baseNameOf(record) {
+  return `${record.timestamp.replace(/[:.]/g, '-')}_${record.template || 'V'}`;
+}
 
-    const checkLabel = document.createElement('label');
-    checkLabel.style.cssText = 'font-size:0.75rem;display:flex;align-items:center;cursor:pointer;';
+function dateText(value) {
+  const d = new Date(value);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+const kindName = item => item.type === 'video' ? '動画' : '写真';
+const hasMedia = item => !!(item.local || item.cloudId);
+const isAnalyzed = item => !!(item.analysis && item.analysis.version > 0);
+
+function renderRecords() {
+  const { mode, items, measures, offline, loading } = records;
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+
+  const action = document.createElement('button');
+  action.className = 'list-action';
+  action.textContent = mode === 'analyze' ? '📂 端末に入っている写真・動画を使う' : '＋ 体重や、手で計った結果を書き足す';
+  action.onclick = mode === 'analyze' ? () => document.getElementById('importInput').click() : openMeasureForm;
+  list.appendChild(action);
+
+  if (loading || offline) {
+    const note = document.createElement('div');
+    note.className = 'list-note';
+    note.textContent = loading ? '保存先の記録を読み込んでいます…' : '保存先につながりません。この端末に残っている分だけを出しています。';
+    list.appendChild(note);
+  }
+
+  const entries = items.filter(i => mode === 'all' || hasMedia(i)).map(item => ({ time: item.time, card: () => recordCard(item, mode) }));
+  if (mode === 'all') measures.forEach(m => entries.push({ time: Date.parse(m.at), card: () => measureCard(m) }));
+  entries.sort((a, b) => b.time - a.time).forEach(e => list.appendChild(e.card()));
+  if (!entries.length && !loading) {
+    list.insertAdjacentHTML('beforeend', '<div class="history-empty">まだ記録がありません。<br>写真か動画を撮って保存すると、ここに出ます。</div>');
+  }
+  updateCompareBtn();
+  loadThumbnails(items.filter(i => i.cloudId && !(i.local && i.type === 'image')).slice(0, THUMBNAILS_SHOWN).map(i => i.cloudId), thumbnails, showThumbnails);
+}
+
+function showThumbnails() {
+  document.querySelectorAll('#historyList [data-thumb]').forEach(box => {
+    showThumbnail(box, thumbnails[box.dataset.thumb]);
+  });
+}
+
+function recordCard(item, mode) {
+  const card = document.createElement('div');
+  card.className = 'history-card';
+
+  const open = document.createElement('button');
+  open.className = 'history-open';
+  open.onclick = () => openWork(item);
+  const thumb = document.createElement('span');
+  thumb.className = 'history-thumb';
+  thumb.textContent = item.type === 'video' ? '🎬' : '🖼';
+  if (item.local && item.type === 'image') {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = URL.createObjectURL(item.local.blob);
+    img.onload = () => URL.revokeObjectURL(img.src);
+    thumb.replaceChildren(img);
+  } else if (item.cloudId) {
+    thumb.dataset.thumb = item.cloudId;
+  }
+  const info = document.createElement('span');
+  info.className = 'history-info';
+  const marks = [
+    jobs.has(jobKey(records.user, item)) ? '<span class="mark done">分析しています…</span>' : isAnalyzed(item) ? '<span class="mark done">📐 分析ずみ</span>' : hasMedia(item) ? '<span class="mark">まだ分析していません</span>' : '',
+    item.comments.length ? `<span class="mark comment">💬 コメント${item.comments.length}件</span>` : '',
+    item.local && !item.local.uploaded ? '<span class="mark unsent">⚠ まだ送れていません</span>' : '',
+  ];
+  info.innerHTML = `<span class="h-code">${kindName(item)}</span><span class="h-date">${dateText(item.time)}</span><span class="marks">${marks.join('')}</span>`;
+  open.append(thumb, info);
+  card.appendChild(open);
+
+  if (mode === 'all' && hasMedia(item)) {
+    const label = document.createElement('label');
+    label.className = 'compare-pick';
     const check = document.createElement('input');
     check.type = 'checkbox';
     check.className = 'compare-check';
-    check.checked = compareSelection.has(rec.id);
+    check.checked = compareSelection.has(item.time);
     check.onchange = () => {
-      if (check.checked) {
-        if (compareSelection.size >= 2) {
-          check.checked = false;
-          showToast('比較できるのは2件までです');
-          return;
-        }
-        compareSelection.add(rec.id);
-      } else {
-        compareSelection.delete(rec.id);
-      }
+      if (check.checked && compareSelection.size >= 2) {
+        check.checked = false;
+        showToast('比べられるのは2件までです');
+      } else if (check.checked) compareSelection.add(item.time);
+      else compareSelection.delete(item.time);
       updateCompareBtn();
     };
-    checkLabel.appendChild(check);
-    checkLabel.appendChild(document.createTextNode('比較'));
+    label.append(check, '比べる');
+    card.appendChild(label);
+  }
+  return card;
+}
 
-    const annoBtn = document.createElement('button');
-    annoBtn.className = 'h-btn anno';
-    annoBtn.textContent = '表示・助言';
-    annoBtn.onclick = () => openAnnotation(rec.id);
+function measureCard(m) {
+  const card = document.createElement('div');
+  card.className = 'history-card measure';
+  card.innerHTML = `<span class="history-thumb">📊</span><span class="history-info"><span class="h-code">計った値</span>
+    <span class="h-date">${dateText(m.at)}</span>
+    <span class="h-value">${escapeHtml(m.item)}　<strong>${escapeHtml(m.value)}</strong></span>
+    ${m.extra ? `<span class="h-extra">${escapeHtml(m.extra)}</span>` : ''}
+    ${m.waiting ? '<span class="marks"><span class="mark unsent">⚠ まだ送れていません</span></span>' : ''}</span>`;
+  return card;
+}
 
-    const delBtn = document.createElement('button');
-    delBtn.className = 'h-btn del';
-    delBtn.textContent = '削除';
-    delBtn.onclick = async () => {
-      const warning = rec.uploaded
-        ? 'この端末から削除しますか？\n（保存先に送った分は残ります）'
-        : 'この記録はまだ保存先に送れていません。\n削除すると元に戻せません。削除しますか？';
-      if (confirm(warning)) {
-        await dbDelete(rec.id);
-        compareSelection.delete(rec.id);
-        updateCompareBtn();
-        renderHistory();
-      }
-    };
+/** 写真・動画の中身。端末に無ければ、保存先から読む */
+async function itemBlob(item) {
+  if (item.local) return item.local.blob;
+  if (!item.blob) item.blob = await cloudBlob({ action: 'getFileData', fileId: item.cloudId });
+  return item.blob;
+}
 
-    actions.appendChild(checkLabel);
-    if (!rec.uploaded && rec.facilityId) {
-      const sendBtn = document.createElement('button');
-      sendBtn.className = 'h-btn send';
-      sendBtn.textContent = '送る';
-      sendBtn.onclick = () => { sendBtn.disabled = true; sendPending(true).finally(() => { sendBtn.disabled = false; }); };
-      actions.appendChild(sendBtn);
-    }
-    actions.appendChild(annoBtn);
-    actions.appendChild(delBtn);
+async function cloudBlob(request) {
+  const result = await gasCall(request);
+  const bytes = Uint8Array.from(atob(result.base64), c => c.charCodeAt(0));
+  return new Blob([bytes], { type: result.mimeType });
+}
 
-    card.appendChild(thumb);
-    card.appendChild(info);
-    card.appendChild(actions);
-    list.appendChild(card);
-  });
+/** 「項目：中身」の行を、見やすい表にする */
+function factsHtml(text) {
+  return `<div class="facts">${text.split('\n').map(line => {
+    if (line.startsWith('※')) return `<p class="fact-note">${escapeHtml(line)}</p>`;
+    const cut = line.indexOf('：');
+    return cut < 0 ? `<p>${escapeHtml(line)}</p>`
+      : `<div class="fact"><span>${escapeHtml(line.slice(0, cut))}</span><strong>${escapeHtml(line.slice(cut + 1))}</strong></div>`;
+  }).join('')}</div>`;
 }
 
 function updateCompareBtn() {
   const btn = document.getElementById('compareBtn');
   btn.disabled = compareSelection.size !== 2;
-  btn.textContent = compareSelection.size === 2 ? 'この2件を比較する' : `2件選んで比較する（${compareSelection.size}/2）`;
+  btn.textContent = compareSelection.size === 2 ? 'この2件を並べて比べる' : `2件選ぶと、並べて比べられます（${compareSelection.size}/2）`;
 }
 
 async function openCompare() {
-  if (compareSelection.size !== 2) return;
-  const records = await dbGetAll();
-  const selected = records.filter(r => compareSelection.has(r.id));
-  selected.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-
+  const chosen = records.items.filter(i => compareSelection.has(i.time)).sort((a, b) => a.time - b.time);
+  if (chosen.length !== 2) return;
   const grid = document.getElementById('compareGrid');
   grid.innerHTML = '';
-  selected.forEach(rec => {
+  showScreen('compareScreen');
+  await Promise.all(chosen.map(async item => {
     const cell = document.createElement('div');
     cell.className = 'compare-cell';
-
-    const label = document.createElement('div');
-    label.className = 'compare-label';
-    const d = new Date(rec.timestamp);
-    label.textContent = `${rec.template || ''} ${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
-    cell.appendChild(label);
-
-    if (rec.type === 'image') {
-      const img = document.createElement('img');
-      img.src = URL.createObjectURL(rec.blob);
-      cell.appendChild(img);
-    } else {
-      const vid = document.createElement('video');
-      vid.src = URL.createObjectURL(rec.blob);
-      vid.controls = true;
-      vid.loop = true;
-      vid.muted = true;
-      vid.playsInline = true;
-      vid.autoplay = true;
-      cell.appendChild(vid);
-    }
+    cell.innerHTML = `<div class="compare-label">${dateText(item.time)}</div><div class="compare-media">読み込んでいます…</div>` +
+      (item.analysis ? factsHtml(item.analysis.text) : '<p class="fact-note">まだ分析していません。</p>') +
+      item.comments.filter(c => c.text).map(c => `<p class="compare-comment">💬 ${escapeHtml(c.text)}</p>`).join('');
     grid.appendChild(cell);
-  });
-
-  showScreen('compareScreen');
-}
-
-// ===== ANNOTATION (セラピスト助言) =====
-let annoRecord = null;
-let annoStrokes = [];
-let annoImg = null;
-let annoColor = '#ef4444';
-let annoCurrentStroke = null;
-
-async function openAnnotation(id) {
-  const records = await dbGetAll();
-  annoRecord = records.find(r => r.id === id);
-  if (!annoRecord) return;
-
-  annoStrokes = (annoRecord.annotation && annoRecord.annotation.strokes) ? JSON.parse(JSON.stringify(annoRecord.annotation.strokes)) : [];
-  document.getElementById('annoComment').value = (annoRecord.annotation && annoRecord.annotation.comment) || '';
-
-  const d = new Date(annoRecord.timestamp);
-  document.getElementById('annoTitle').textContent =
-    `${annoRecord.template || ''} ${annoRecord.templateName || ''} ${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
-
-  const main = document.getElementById('annoMain');
-  const canvas = document.getElementById('annoCanvas');
-  const existingVideo = main.querySelector('video');
-  if (existingVideo) existingVideo.remove();
-
-  if (annoRecord.type === 'image') {
-    canvas.style.display = '';
-    document.getElementById('annoTools').style.display = '';
-    annoImg = new Image();
-    annoImg.onload = () => {
-      canvas.width = annoImg.naturalWidth;
-      canvas.height = annoImg.naturalHeight;
-      redrawAnnotation();
-    };
-    annoImg.src = URL.createObjectURL(annoRecord.blob);
-  } else {
-    // 動画はコメントのみ（描画不可）
-    canvas.style.display = 'none';
-    document.getElementById('annoTools').style.display = 'none';
-    const vid = document.createElement('video');
-    vid.src = URL.createObjectURL(annoRecord.blob);
-    vid.controls = true;
-    vid.loop = true;
-    vid.muted = true;
-    vid.playsInline = true;
-    vid.autoplay = true;
-    main.appendChild(vid);
-  }
-
-  showScreen('annotationScreen');
-}
-
-function closeAnnotation() {
-  const vid = document.getElementById('annoMain').querySelector('video');
-  if (vid) { vid.pause(); vid.remove(); }
-  annoRecord = null;
-  openHistory();
-}
-
-function redrawAnnotation() {
-  const canvas = document.getElementById('annoCanvas');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (annoImg) ctx.drawImage(annoImg, 0, 0, canvas.width, canvas.height);
-
-  const drawStroke = (stroke) => {
-    if (stroke.points.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(stroke.points[0].x * canvas.width, stroke.points[0].y * canvas.height);
-    for (let i = 1; i < stroke.points.length; i++) {
-      ctx.lineTo(stroke.points[i].x * canvas.width, stroke.points[i].y * canvas.height);
+    const box = cell.querySelector('.compare-media');
+    try {
+      const url = mediaUrl(await itemBlob(item));
+      const media = document.createElement(item.type === 'video' ? 'video' : 'img');
+      if (item.type === 'video') Object.assign(media, { controls: true, loop: true, muted: true, playsInline: true, autoplay: true });
+      media.src = url;
+      box.replaceChildren(media);
+    } catch (err) {
+      console.error('Compare error:', err);
+      box.textContent = '読み込めませんでした';
     }
+  }));
+}
+
+// ===== 分析とコメントの画面（1つの写真・動画） =====
+let work = null;
+
+// 分析している最中のもの。画面を離れても続ける（録画している間だけ待つ）
+const jobs = new Map();
+const jobKey = (user, item) => `${user}|${item.taken}`;
+const jobOf = shown => jobs.get(jobKey(shown.user, shown.item));
+
+/** 撮ったものを開いたら自動で分析するか（法人の画面で決める） */
+function isAutoAnalysis() {
+  return localStorage.getItem(facilityKey('postureAutoAnalysis')) !== 'off';
+}
+
+/** from … どこから開いたか。'list'（一覧）、'camera'（撮ったすぐ後）、'import'（取り込んだすぐ後） */
+async function openWork(item, from = 'list') {
+  const current = work = {
+    item, user: records.user, from, blob: null, error: '',
+    points: null, showPoints: false, pen: false, strokes: [], editing: null,
+    range: (item.analysis && item.analysis.range) || null,
+    height: isAnalyzed(item) ? item.analysis.height : savedHeight(records.user) || latestHeight(),
+  };
+  document.getElementById('workTitle').innerHTML = `${escapeHtml(current.user)} さん<small>${dateText(item.time)} の${kindName(item)}</small>`;
+  document.getElementById('workAgain').style.display = from === 'camera' ? '' : 'none';
+  document.getElementById('workRemove').style.display = item.local ? '' : 'none';
+  document.getElementById('workComment').value = '';
+  document.getElementById('workMedia').innerHTML = '<p>読み込んでいます…</p>';
+  document.getElementById('workTools').innerHTML = '';
+  showScreen('workScreen');
+  document.getElementById('workBody').scrollTop = 0;
+  renderAnalysis();
+  renderComments();
+
+  if (!hasMedia(item)) {
+    document.getElementById('workMedia').innerHTML = `<p>${kindName(item)}は残っていません。${item.type === 'video' ? '動画は、1年たつと自動で消えます。' : ''}コメントは書けます。</p>`;
+    return;
+  }
+  try {
+    current.blob = await itemBlob(item);
+  } catch (err) {
+    console.error('Media error:', err);
+    if (work === current) document.getElementById('workMedia').innerHTML = `<p>${kindName(item)}を読み込めませんでした。コメントは書けます。</p>`;
+    return;
+  }
+  if (work !== current) return;
+  if (isAutoAnalysis() && !isAnalyzed(item)) startAnalysis(); else renderAnalysis();
+  if (item.type === 'video') showWorkVideo(current); else await showWorkPhoto(current);
+}
+
+function latestHeight() {
+  const known = records.items.find(i => i.analysis && i.analysis.height);
+  return known ? known.analysis.height : null;
+}
+
+/** 書きかけがあれば確かめる。離れてよければ true */
+function leaveWork() {
+  if (!work) return true;
+  const unsaved = work.strokes.length || document.getElementById('workComment').value.trim() !== (work.editing ? work.editing.text : '');
+  if (unsaved && !confirm('コメントは、まだ残していません。捨てて戻りますか？')) return false;
+  const video = document.querySelector('#workMedia video');
+  if (video) video.pause();
+  work = null;
+  return true;
+}
+
+function closeWork() {
+  const { from } = work;
+  if (!leaveWork()) return;
+  if (from === 'camera') { showScreen('homeScreen'); return; }
+  if (from === 'import') { openRecords('analyze'); return; }
+  showScreen('historyScreen');
+  refreshRecords();
+}
+
+/** 保存したばかりのものを、一覧を通らずに開く */
+function openTaken(record, from) {
+  records = { mode: 'all', user: record.user, cloud: null, sent: [], offline: false, loading: false, items: [], measures: [] };
+  Object.assign(records, mergeRecords([record], null, [], []));
+  openWork(records.items[0], from);
+}
+
+function takeAnother() {
+  if (leaveWork()) startSimpleCapture(state.simpleKind || 'photo');
+}
+
+async function removeLocalRecord() {
+  const { item, user } = work;
+  const { mode } = records;
+  const { uploaded } = (await dbGetAll()).find(r => r.id === item.local.id) || item.local;
+  const warning = uploaded
+    ? 'この端末から消しますか？\n（保存先に送った分は残ります）'
+    : 'この記録はまだ保存先に送れていません。\n消すと元に戻せません。消しますか？';
+  if (!confirm(warning)) return;
+  stopAnalysis();
+  await dbDelete(item.local.id);
+  if (!uploaded) {
+    for (const note of await pendingNotes()) {
+      if (note.payload.user === user && note.payload.recordTimestamp === item.taken) await dbDelete(note.id, 'outbox');
+    }
+  }
+  work = null;
+  openRecords(mode);
+}
+
+// ----- 写真・動画 -----
+async function showWorkPhoto(current) {
+  const img = new Image();
+  img.src = mediaUrl(current.blob);
+  try {
+    await img.decode();
+  } catch (err) {
+    if (work === current) document.getElementById('workMedia').innerHTML = '<p>この写真は開けませんでした。</p>';
+    return;
+  }
+  if (work !== current) return;
+  current.image = img;
+  const canvas = document.createElement('canvas');
+  canvas.id = 'workCanvas';
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  document.getElementById('workMedia').replaceChildren(canvas);
+  setupPen(canvas);
+  document.getElementById('workTools').innerHTML = `
+    <button id="penBtn" aria-pressed="false" onclick="togglePen()">✏️ 写真に印を書く</button>
+    <span id="penTools" hidden>
+      ${PEN_COLORS.map(color => `<button class="color-btn" style="background:${color}" data-color="${color}" onclick="selectPenColor('${color}')" aria-label="印の色"></button>`).join('')}
+      <button onclick="undoStroke()">↩ 1つ戻す</button>
+    </span>`;
+  selectPenColor(penColor);
+  drawWorkPhoto();
+}
+
+function drawWorkPhoto() {
+  const canvas = document.getElementById('workCanvas');
+  if (!canvas || !work || !work.image) return;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(work.image, 0, 0, canvas.width, canvas.height);
+  if (work.showPoints && work.points) Analysis.drawPoints(ctx, work.points, 0, canvas.width, canvas.height);
+  [...work.strokes, work.stroke].filter(s => s && s.points.length > 1).forEach(stroke => {
+    ctx.beginPath();
+    stroke.points.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p.x * canvas.width, p.y * canvas.height));
     ctx.strokeStyle = stroke.color;
-    ctx.lineWidth = Math.max(3, canvas.width / 250);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, canvas.width / 200);
+    ctx.lineCap = ctx.lineJoin = 'round';
     ctx.stroke();
-  };
-  annoStrokes.forEach(drawStroke);
-  if (annoCurrentStroke) drawStroke(annoCurrentStroke);
+  });
 }
 
-function annoPointFromEvent(e) {
-  const canvas = document.getElementById('annoCanvas');
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: (e.clientX - rect.left) / rect.width,
-    y: (e.clientY - rect.top) / rect.height,
-  };
-}
+const PEN_COLORS = ['#ef4444', '#3b82f6', '#fbbf24'];
+let penColor = PEN_COLORS[0];
 
-function setupAnnoCanvasEvents() {
-  const canvas = document.getElementById('annoCanvas');
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!annoRecord || annoRecord.type !== 'image') return;
+function setupPen(canvas) {
+  const pointOf = e => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
+  };
+  canvas.addEventListener('pointerdown', e => {
+    if (!work || !work.pen) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    annoCurrentStroke = { color: annoColor, points: [annoPointFromEvent(e)] };
+    work.stroke = { color: penColor, points: [pointOf(e)] };
   });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!annoCurrentStroke) return;
-    e.preventDefault();
-    annoCurrentStroke.points.push(annoPointFromEvent(e));
-    redrawAnnotation();
+  canvas.addEventListener('pointermove', e => {
+    if (!work || !work.stroke) return;
+    work.stroke.points.push(pointOf(e));
+    drawWorkPhoto();
   });
-  const finish = (e) => {
-    if (!annoCurrentStroke) return;
-    if (annoCurrentStroke.points.length >= 2) annoStrokes.push(annoCurrentStroke);
-    annoCurrentStroke = null;
-    redrawAnnotation();
+  const finish = () => {
+    if (!work || !work.stroke) return;
+    if (work.stroke.points.length > 1) work.strokes.push(work.stroke);
+    work.stroke = null;
+    drawWorkPhoto();
   };
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', finish);
 }
 
-function selectAnnoColor(btn) {
-  annoColor = btn.dataset.color;
-  document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
+function togglePen() {
+  work.pen = !work.pen;
+  document.getElementById('penBtn').setAttribute('aria-pressed', work.pen);
+  document.getElementById('penTools').hidden = !work.pen;
+  document.getElementById('workCanvas').style.touchAction = work.pen ? 'none' : ''; // 書く間は、画面を動かさない
 }
 
-function undoAnnoStroke() {
-  annoStrokes.pop();
-  redrawAnnotation();
+function selectPenColor(color) {
+  penColor = color;
+  document.querySelectorAll('#penTools .color-btn').forEach(b => b.classList.toggle('selected', b.dataset.color === color));
 }
 
-function clearAnnoStrokes() {
-  annoStrokes = [];
-  redrawAnnotation();
+function undoStroke() {
+  work.strokes.pop();
+  drawWorkPhoto();
 }
 
-async function saveAnnotation() {
-  if (!annoRecord) return;
-  const comment = document.getElementById('annoComment').value.trim();
-  annoRecord.annotation = {
-    strokes: annoStrokes,
-    comment,
-    updatedAt: new Date().toISOString(),
-  };
-  try {
-    await dbPatch(annoRecord.id, { annotation: annoRecord.annotation });
-    let msg = '助言を保存しました';
-
-    if (getSession() && (comment || annoStrokes.length > 0)) {
-      showToast('保存先に送信中...');
-      try {
-        await uploadAnnotationToGas(annoRecord);
-        msg = '助言を事業所の保存先に保存しました ✓';
-      } catch (err) {
-        console.error('Annotation upload error:', err);
-        msg = '端末に保存しました。保存先には送れていません。もう一度「保存」を押すと送り直します';
-      }
+function showWorkVideo(current) {
+  const video = document.createElement('video');
+  Object.assign(video, { controls: true, muted: true, playsInline: true, preload: 'auto' });
+  video.src = mediaUrl(current.blob);
+  video.onerror = () => { if (work === current) document.getElementById('workMedia').innerHTML = '<p>この動画は、この端末では開けませんでした。コメントは書けます。</p>'; };
+  video.onloadedmetadata = async () => {
+    try {
+      const duration = await Analysis.lengthOf(video);
+      if (video.currentTime) video.currentTime = 0;
+      current.duration = duration;
+    } catch (err) {
+      console.error('Duration error:', err);
     }
-    showToast(msg);
-    closeAnnotation();
+  };
+  const cover = document.createElement('canvas');
+  cover.id = 'pointsCover';
+  document.getElementById('workMedia').replaceChildren(video, cover);
+  document.getElementById('workTools').innerHTML = `
+    <button onclick="stepVideo(-0.1)">◀ 0.1秒</button><button onclick="stepVideo(0.1)">0.1秒 ▶</button>
+    <button onclick="markRange(0)">ここを始めにする</button><button onclick="markRange(1)">ここを終わりにする</button>
+    <button id="rangeReset" onclick="resetRange()">全部にもどす</button>
+    <p class="report-hint" id="rangeText"></p>`;
+  showRange();
+}
+
+function workVideo() {
+  return document.querySelector('#workMedia video');
+}
+
+function stepVideo(sec) {
+  const video = workVideo();
+  video.pause();
+  video.currentTime = Math.max(0, video.currentTime + sec);
+}
+
+function showRange() {
+  const { range } = work;
+  document.getElementById('rangeReset').style.display = range ? '' : 'none';
+  document.getElementById('rangeText').textContent = range
+    ? `計る所：${range[0].toFixed(1)}秒 から ${range[1].toFixed(1)}秒 まで`
+    : '一部だけ計りたいときや、時間を計りたいときは、動画を止めて「始め」と「終わり」を決めます。';
+}
+
+async function markRange(end) {
+  const video = workVideo();
+  if (!work.duration) { showToast('動画の準備ができるまで少しお待ちください'); return; }
+  video.pause();
+  const total = Math.round(work.duration * 10) / 10;
+  const range = [...(work.range || [0, total])];
+  range[end] = Math.min(total, Math.round(video.currentTime * 10) / 10);
+  if (range[1] - range[0] < 0.1) {
+    if (end) { showToast('終わりは、始めより後ろにしてください'); return; }
+    range[1] = total; // 前に決めた終わりより後ろを始めにしたときは、終わりを決め直してもらう
+  }
+  await changeRange(range);
+}
+
+const resetRange = () => changeRange(null);
+
+async function changeRange(range) {
+  const current = work;
+  current.range = range;
+  showRange();
+  if (!range && !isAnalyzed(current.item)) { await writeAnalysis(current, { clear: true }); return; }
+  await rewriteAnalysis(current);
+}
+
+// ----- 分析 -----
+async function startAnalysis() {
+  const started = work;
+  if (!started || !started.blob || jobOf(started)) return;
+  const key = jobKey(started.user, started.item);
+  const job = { stop: new AbortController(), progress: 0 };
+  // 途中で画面を開き直していたら、いま開いているほうに結果を出す
+  const target = () => work && jobKey(work.user, work.item) === key ? work : started;
+  jobs.set(key, job);
+  started.error = '';
+  renderAnalysis();
+  try {
+    const points = await Analysis.measure(started.blob, started.item.type, {
+      signal: job.stop.signal,
+      hold: () => state.isRecording,
+      onProgress: ratio => { job.progress = ratio; if (target() === work) showProgress(ratio); },
+    });
+    jobs.delete(key);
+    target().points = points;
+    await writeAnalysis(target(), { measured: true });
   } catch (err) {
-    console.error('Annotation save error:', err);
-    showToast('保存に失敗しました');
+    if (err.name !== 'AbortError') {
+      console.error('Analysis error:', err);
+      target().error = navigator.onLine === false || typeof Pose === 'undefined'
+        ? '分析の部品を読み込めませんでした。電波のよい所で、もう一度押してください。コメントは、このまま書けます。'
+        : '分析できませんでした。もう一度押すか、撮り直してください。コメントは、このまま書けます。';
+    }
+  } finally {
+    jobs.delete(key);
+    if (target() === work) renderAnalysis();
+    else if (state.currentScreen === 'historyScreen') refreshRecords();
   }
 }
 
-async function uploadAnnotationToGas(record) {
-  // マーカー描画済みの合成画像を生成（画像記録の場合のみ）
-  let dataBase64 = null;
-  if (record.type === 'image' && annoImg) {
-    redrawAnnotation();
-    const canvas = document.getElementById('annoCanvas');
-    dataBase64 = canvas.toDataURL('image/png').split(',')[1];
-  }
+function showProgress(ratio) {
+  const bar = document.getElementById('analysisProgress');
+  if (!bar) return;
+  bar.value = ratio;
+  document.getElementById('analysisPercent').textContent = `${Math.floor(ratio * 100)}%`;
+}
 
-  const ts = record.timestamp.replace(/[:.]/g, '-');
-  return await gasCall({
-    action: 'saveAnnotation',
-    user: record.user || (getCurrentUser() ? getCurrentUser().name : '未設定'),
-    template: record.template || '',
-    comment: record.annotation.comment,
-    filename: `${ts}_${record.template || ''}_助言.png`,
-    dataBase64,
-    timestamp: new Date().toISOString(),
-    recordTimestamp: record.timestamp,
+function stopAnalysis() {
+  const job = work && jobOf(work);
+  if (job) job.stop.abort();
+}
+
+/** 分析のときに残した点の位置を読む。範囲や身長を変えたときは、ここから計算し直す */
+async function loadPoints(current) {
+  if (current.points) return current.points;
+  const { item } = current;
+  if (item.analysis && item.analysis.points) return current.points = item.analysis.points;
+  if (!item.pointsId) return null;
+  const blob = await cloudBlob({ action: 'getFileData', fileId: item.pointsId });
+  const points = JSON.parse(await blob.text());
+  return current.points = points && points.version && points.samples ? points : null;
+}
+
+async function rewriteAnalysis(current) {
+  try {
+    if (isAnalyzed(current.item) && !await loadPoints(current)) throw new Error('点の位置がありません');
+    await writeAnalysis(current);
+  } catch (err) {
+    console.error('Rewrite error:', err);
+    showToast('計算の元を読み込めませんでした。電波を確かめて、もう一度お試しください');
+  }
+}
+
+/** 点の位置から文を作り、端末と保存先に残す。自動でも手動でも、必ずここを通る */
+async function writeAnalysis(current, { measured = false, clear = false } = {}) {
+  const { item, points, range, height } = current;
+  const source = points || { kind: 'video', duration: current.duration, samples: null };
+  item.analysis = clear ? null : {
+    text: Analysis.describe(source, { range, height }), height, range, version: points ? points.version : 0, points,
+  };
+  if (work === current) renderAnalysis();
+  const text = item.analysis ? item.analysis.text : '';
+  try {
+    if (item.local) await dbPatch(item.local.id, { analysis: item.analysis });
+    await keepNote({
+      action: 'saveAnalysis', user: current.user, recordTimestamp: item.taken, template: item.template, kind: kindName(item),
+      baseName: item.baseName, text, height, range, version: points ? points.version : 0,
+      points: measured ? points : undefined, timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('Analysis save error:', err);
+    showToast('分析の結果を残せませんでした。端末の空き容量を確かめてください');
+  }
+}
+
+function renderAnalysis() {
+  const box = document.getElementById('workAnalysis');
+  const { item, error, blob } = work;
+  const done = isAnalyzed(item);
+  const job = jobOf(work);
+  let html = '<h3>📐 分析</h3>';
+  if (job) {
+    html += `<p class="report-hint">測っています… <span id="analysisPercent">${Math.floor(job.progress * 100)}%</span></p>
+      <progress id="analysisProgress" max="1" value="${job.progress}"></progress>
+      <button class="soft-btn" onclick="stopAnalysis()">やめる</button>
+      <p class="report-hint">終わるのを待たずに、戻ったり続けて撮ったりできます。</p>`;
+    box.innerHTML = html;
+    return;
+  }
+  if (item.analysis && item.analysis.text) html += factsHtml(item.analysis.text);
+  if (error) html += `<p class="modal-error">${escapeHtml(error)}</p>`;
+  if (!done && hasMedia(item)) {
+    html += `<button class="main-btn" onclick="startAnalysis()" ${blob ? '' : 'disabled'}>分析する</button>
+      <p class="report-hint">測れた数字だけを出します。分析しなくても、下のコメントは書けます。</p>`;
+  }
+  const hasNumbers = done && item.analysis.text.split('\n').some(line => !line.startsWith('※'));
+  if (hasNumbers) {
+    html += `<div class="analysis-tools">
+      ${blob ? `<button class="soft-btn" aria-pressed="${work.showPoints}" onclick="togglePoints()">測った点を見る</button>` : ''}
+      <label>身長 <input type="text" id="workHeight" inputmode="decimal" autocomplete="off" value="${work.height || ''}" onchange="changeHeight()"> cm</label></div>
+      <p class="report-hint">写真や動画から読んだ、およその数字です。角度は2°ほどずれることがあります。身長を入れると、長さをcmで出します。</p>`;
+  }
+  box.innerHTML = html;
+}
+
+async function changeHeight() {
+  const current = work;
+  const input = document.getElementById('workHeight');
+  const height = input.value.trim() ? readHeight(input.value) : null;
+  if (input.value.trim() && !height) {
+    showToast(`身長は、センチで${HEIGHT_MIN}〜${HEIGHT_MAX}の間で入れてください`);
+    input.value = current.height || '';
+    return;
+  }
+  current.height = height;
+  if (height) saveHeight(current.user, height);
+  await rewriteAnalysis(current);
+}
+
+/** 測った点と重心の目安を重ねて、読みちがいがないか目で確かめる */
+async function togglePoints() {
+  const current = work;
+  try {
+    if (!await loadPoints(current)) throw new Error('点の位置がありません');
+  } catch (err) {
+    console.error('Points error:', err);
+    showToast('測った点を読み込めませんでした。電波を確かめてください');
+    return;
+  }
+  if (work !== current) return;
+  current.showPoints = !current.showPoints;
+  renderAnalysis();
+  if (current.item.type === 'image') drawWorkPhoto(); else followPoints(current);
+}
+
+function followPoints(current) {
+  const video = workVideo();
+  const cover = document.getElementById('pointsCover');
+  if (work !== current || !video || !cover) return;
+  const ctx = cover.getContext('2d');
+  cover.width = video.videoWidth;
+  cover.height = video.videoHeight;
+  if (!current.showPoints) return;
+  Analysis.drawPoints(ctx, current.points, video.currentTime, cover.width, cover.height);
+  requestAnimationFrame(() => followPoints(current));
+}
+
+// ----- セラピストのコメント -----
+function renderComments() {
+  const { item, editing } = work;
+  const list = document.getElementById('workComments');
+  list.innerHTML = '';
+  item.comments.forEach(comment => {
+    const row = document.createElement('div');
+    row.className = 'comment-row';
+    row.innerHTML = `<small>${dateText(comment.at)}${comment.marked ? '　✏️ 印を書いた写真あり' : ''}</small><p>${escapeHtml(comment.text)}</p>`;
+    const edit = document.createElement('button');
+    edit.textContent = '直す';
+    edit.onclick = () => editComment(comment);
+    const remove = document.createElement('button');
+    remove.textContent = '消す';
+    remove.onclick = () => removeComment(comment);
+    row.append(edit, remove);
+    list.appendChild(row);
   });
+  item.markedIds.forEach((id, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'soft-btn';
+    btn.textContent = `✏️ 印を書いた写真を見る${item.markedIds.length > 1 ? `（${i + 1}）` : ''}`;
+    btn.onclick = () => viewCloudFile({ id, name: '印を書いた写真' });
+    list.appendChild(btn);
+  });
+  document.getElementById('workCommentBtn').textContent = editing ? 'この内容に直す' : 'コメントを残す';
+}
+
+function editComment(comment) {
+  work.editing = comment;
+  const input = document.getElementById('workComment');
+  input.value = comment.text;
+  renderComments();
+  input.focus();
+}
+
+async function removeComment(comment) {
+  if (!confirm('このコメントを消しますか？')) return;
+  if (work.editing === comment) { work.editing = null; document.getElementById('workComment').value = ''; }
+  await sendComment(work, { timestamp: comment.at, comment: '', remove: true });
+}
+
+async function saveComment() {
+  const current = work;
+  const input = document.getElementById('workComment');
+  const btn = document.getElementById('workCommentBtn');
+  const text = input.value.trim();
+  if (!text && !current.strokes.length) { showToast('コメントを書いてください'); return; }
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const timestamp = current.editing ? current.editing.at : new Date().toISOString();
+    const marked = current.strokes.length ? await markedPhoto() : null;
+    const saved = await sendComment(current, {
+      timestamp, comment: text,
+      ...(marked && { dataBase64: marked, mimeType: 'image/jpeg', filename: `${current.item.baseName}_助言${timestamp.replace(/\D/g, '')}.jpg` }),
+    });
+    if (!saved || work !== current) return;
+    input.value = '';
+    current.editing = null;
+    current.strokes = [];
+    drawWorkPhoto();
+    renderComments();
+    showToast('コメントを残しました ✓');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function markedPhoto() {
+  const canvas = document.getElementById('workCanvas');
+  const shown = work.showPoints;
+  work.showPoints = false;
+  drawWorkPhoto();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  if (work) { work.showPoints = shown; drawWorkPhoto(); }
+  return blobToBase64(blob);
+}
+
+async function sendComment(current, content) {
+  const { item, user } = current;
+  const payload = { action: 'saveAnnotation', user, recordTimestamp: item.taken, template: item.template, ...content };
+  try {
+    await keepNote(payload);
+  } catch (err) {
+    console.error('Comment save error:', err);
+    showToast('残せませんでした。端末の空き容量を確かめてください');
+    return false;
+  }
+  putComment(item.comments, payload);
+  if (work === current) renderComments();
+  return true;
 }
 
 // ===== INIT =====
-setupAnnoCanvasEvents();
-renderTemplates();
-
 // パスワード欄でEnterキー → ログイン
 document.getElementById('loginPassword').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') doLogin();

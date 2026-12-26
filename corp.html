@@ -174,6 +174,8 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   transition: transform 0.3s;
 }
 .toast.visible { transform: translateX(-50%) translateY(0); }
+.choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.choice-row button { min-height: 44px; }
 </style>
 </head>
 <body>
@@ -223,6 +225,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
           <table id="facilityTable"></table>
         </div>
         <div class="hint">事業所の現場スタッフがパスワードを忘れた場合は「パスワード再発行」で新しいパスワードを発行できます（旧パスワードは無効になります）。事業所の追加・停止は販売元にご依頼ください。</div>
+      </div>
+      <div class="card">
+        <h2>📐 撮った写真・動画の分析</h2>
+        <div class="choice-row" id="autoAnalysisRow">
+          <button class="btn btn-gray" data-on="true" onclick="setAutoAnalysis(true)">自動で分析する</button>
+          <button class="btn btn-gray" data-on="false" onclick="setAutoAnalysis(false)">自動では分析しない</button>
+        </div>
+        <div class="hint" id="autoAnalysisHint"></div>
       </div>
     </div>
 
@@ -344,8 +354,41 @@ async function enterMain() {
   if (r.status !== 'ok') { if (r.code !== 'AUTH') showToast(r.message || 'エラー'); return; }
   data = r;
   renderOverview();
+  renderAutoAnalysis();
   renderFacilitySelect();
   renderInvoices();
+}
+
+// ===== 分析を自動でするか（すべての事業所に効く） =====
+function renderAutoAnalysis() {
+  const on = data.corp.autoAnalysis !== false;
+  document.querySelectorAll('#autoAnalysisRow button').forEach(btn => {
+    const chosen = (btn.dataset.on === 'true') === on;
+    btn.setAttribute('aria-pressed', chosen);
+    btn.className = 'btn ' + (chosen ? 'btn-primary' : 'btn-gray');
+  });
+  document.getElementById('autoAnalysisHint').textContent = (on
+    ? 'いまは、撮って保存すると、そのまま分析が始まります。'
+    : 'いまは、職員が「分析する」を押したときだけ分析します。') +
+    'どちらでも、同じ写真・動画なら結果は同じです。すべての事業所に効きます。使っている端末には、次にアプリを開いたときに伝わります。';
+}
+
+async function setAutoAnalysis(on) {
+  const buttons = document.querySelectorAll('#autoAnalysisRow button');
+  buttons.forEach(btn => { btn.disabled = true; });
+  try {
+    const r = await api({ action: 'corpSetAutoAnalysis', on });
+    if (r.status === 'ok') {
+      data.corp.autoAnalysis = r.autoAnalysis;
+      showToast(on ? '自動で分析するようにしました' : '自動では分析しないようにしました');
+    } else if (r.code !== 'AUTH') showToast(r.message || 'エラー');
+  } catch (e) {
+    console.error('Setting error:', e);
+    showToast('つながりませんでした。電波を確かめて、もう一度お試しください');
+  } finally {
+    buttons.forEach(btn => { btn.disabled = false; });
+    renderAutoAnalysis();
+  }
 }
 
 // ===== 概要・事業所 =====
