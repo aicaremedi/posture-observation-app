@@ -9,6 +9,7 @@
  *  - システム管理API（法人・事業所の発行/停止/パスワード再発行）
  *  - Google Driveへの自動保存（法人/事業所/利用者/カテゴリ別フォルダ）
  *  - 評価表ページ配信（?page=report&fid=..&user=..&key=..）。載せるものは利用者ごとに事業所が決める
+ *  - 写真・動画の分析の結果と、セラピストのコメントの保存（計算は端末でする）
  *  - 事業所どうしの共有（同じ法人の中だけ。利用者ごとに相手を選び、相手は見るだけ）
  *  - cleanupOldVideos: 1年より古い動画の自動削除（日次トリガー）
  *
@@ -21,6 +22,7 @@ const VIDEO_RETENTION_DAYS = 365;
 const VIDEO_MIME_TYPES = ['video/webm', 'video/mp4', 'video/quicktime'];
 const MAX_VIEW_BYTES = 30 * 1024 * 1024;
 const SYSTEM_SS_NAME = '_システム管理';
+const AUTO_ANALYSIS_COLUMN = 15; // 法人シートの列
 const TOKEN_SALT = 'posture-app-token-v2';
 
 // ===== エントリポイント =====
@@ -55,6 +57,7 @@ function doPost(e) {
       case 'corpListUsers': r = withCorp(p, corpListUsers); break;
       case 'corpListRecords': r = withCorp(p, corpListRecords); break;
       case 'corpGetFileData': r = withCorp(p, corpGetFileData); break;
+      case 'corpSetAutoAnalysis': r = withCorp(p, corpSetAutoAnalysis); break;
       case 'corpResetFacilityPassword': r = withCorp(p, corpResetFacilityPassword); break;
       // 事業所（要ログイン）
       case 'listUsers': r = withFacility(p, apiListUsers); break;
@@ -64,6 +67,7 @@ function doPost(e) {
       case 'saveFile': r = withFacility(p, apiSaveFile); break;
       case 'saveMeasurement': r = withFacility(p, apiSaveMeasurement); break;
       case 'saveAnnotation': r = withFacility(p, apiSaveAnnotation); break;
+      case 'saveAnalysis': r = withFacility(p, apiSaveAnalysis); break;
       case 'getReportInfo': r = withFacility(p, apiGetReportInfo); break;
       case 'saveReportSettings': r = withFacility(p, apiSaveReportSettings); break;
       case 'getThumbnails': r = withFacility(p, apiGetThumbnails); break;
@@ -187,6 +191,10 @@ function ensureExtendedStructure(ss) {
     corpSheet.getRange(1, 12, 1, 3)
       .setValues([['PWハッシュ', 'PWソルト', 'パスワード']])
       .setFontWeight('bold');
+  }
+  // 撮ったものを自動で分析するか（'しない' と書いてある法人だけ、手で始める）
+  if (corpSheet && String(corpSheet.getRange(1, AUTO_ANALYSIS_COLUMN).getValue()) !== '自動分析') {
+    corpSheet.getRange(1, AUTO_ANALYSIS_COLUMN).setValue('自動分析').setFontWeight('bold');
   }
   ensureSheet(ss, '請求',
     ['請求ID', '法人ID', '対象月', '事業所数', '単価税抜', '税抜額', '消費税', '税込額', '状態', '発行日', '支払期限']);
@@ -650,12 +658,29 @@ function corpOverview(p, ctx) {
     corp: {
       corpId: ctx.corpId, name: ctx.corpName,
       contact: String(c[4] || ''), address: String(c[7] || ''),
-      unitPrice: Number(c[8] || 0), storageScope: String(c[10] || '事業所')
+      unitPrice: Number(c[8] || 0), storageScope: String(c[10] || '事業所'),
+      autoAnalysis: isAutoAnalysis(c)
     },
     facilities: facilities,
     invoices: invoices,
     billSettings: billSettings
   };
+}
+
+function isAutoAnalysis(corpRow) {
+  return !corpRow || String(corpRow[AUTO_ANALYSIS_COLUMN - 1] || '') !== 'しない';
+}
+
+function corpSetAutoAnalysis(p, ctx) {
+  const sheet = getSystemSS().getSheetByName('法人');
+  const rows = sheetRows(sheet);
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) !== ctx.corpId) continue;
+    sheet.getRange(i + 2, AUTO_ANALYSIS_COLUMN).setValue(p.on === true ? 'する' : 'しない');
+    invalidateDb();
+    return { status: 'ok', autoAnalysis: p.on === true };
+  }
+  return { status: 'error', message: '法人が見つかりません' };
 }
 
 function corpListUsers(p, ctx) {
@@ -759,7 +784,7 @@ function apiListUsers(p, ctx) {
   rows.forEach(function(r) {
     if (r[0]) users.push({ name: String(r[0]), token: String(r[1]) });
   });
-  return { status: 'ok', users: users };
+  return { status: 'ok', users: users, autoAnalysis: isAutoAnalysis(ctx.corpRow) };
 }
 
 function apiAddUser(p, ctx) {
@@ -819,20 +844,28 @@ function apiSaveMeasurement(p, ctx) {
   // 返事が届かず送り直された結果を、二重に残さない
   const at = new Date(p.timestamp);
   const existed = sheetRows(sheet).slice(-20).some(function(r) {
-    return r[0] && r[0].getTime && Math.abs(r[0].getTime() - at.getTime()) < 1000 && String(r[1]) === String(p.item);
+    return sameTime(r[0], at) && String(r[1]) === String(p.item);
   });
   if (!existed) sheet.appendRow([at, p.item, p.value, p.extra || '']);
   return { status: 'ok' };
 }
 
+/** 表の日時は、保存すると千分の一秒が少しずれることがある */
+function sameTime(a, b) {
+  return !!(a && a.getTime && b && b.getTime) && Math.abs(a.getTime() - b.getTime()) < 500;
+}
+
+/** 書いた日時が同じコメントは書き直しとみなし、同じ行を直す。remove なら消す */
 function apiSaveAnnotation(p, ctx) {
   const userFolder = getOrCreateFolderIn(ctx.folder, String(p.user || '未設定'));
+  const written = new Date(p.timestamp);
 
   var imageUrl = '';
-  if (p.dataBase64) {
+  if (p.dataBase64 && !p.remove) {
     const annoFolder = getOrCreateFolderIn(userFolder, 'セラピスト助言');
-    const bytes = Utilities.base64Decode(p.dataBase64);
-    imageUrl = annoFolder.createFile(Utilities.newBlob(bytes, 'image/png', p.filename)).getUrl();
+    const existing = annoFolder.getFilesByName(p.filename);
+    imageUrl = existing.hasNext() ? existing.next().getUrl() : annoFolder.createFile(
+      Utilities.newBlob(Utilities.base64Decode(p.dataBase64), p.mimeType || 'image/png', p.filename)).getUrl();
   }
 
   const ss = getOrCreateSpreadsheet(userFolder, '助言記録');
@@ -841,20 +874,99 @@ function apiSaveAnnotation(p, ctx) {
     sheet.appendRow(['助言日時', '対象記録の撮影日時', 'テンプレート', 'コメント', '画像URL']);
     sheet.getRange(1, 1, 1, 5).setFontWeight('bold');
   }
-  sheet.appendRow([
-    new Date(p.timestamp),
-    p.recordTimestamp ? new Date(p.recordTimestamp) : '',
-    p.template || '', p.comment || '', imageUrl
-  ]);
+  const rows = sheetRows(sheet);
+  for (var i = rows.length - 1; i >= 0; i--) {
+    if (!sameTime(rows[i][0], written)) continue;
+    if (p.remove) sheet.deleteRow(i + 2);
+    else {
+      sheet.getRange(i + 2, 4).setValue(p.comment || '');
+      if (imageUrl) sheet.getRange(i + 2, 5).setValue(imageUrl);
+    }
+    return { status: 'ok', imageUrl: imageUrl };
+  }
+  if (!p.remove) {
+    sheet.appendRow([
+      written,
+      p.recordTimestamp ? new Date(p.recordTimestamp) : '',
+      p.template || '', p.comment || '', imageUrl
+    ]);
+  }
   return { status: 'ok', imageUrl: imageUrl };
 }
 
-function apiListRecords(p, ctx) {
-  return { status: 'ok', records: listRecordsIn(ctx.folder, String(p.user || '')) };
+const ANALYSIS_SHEET = '分析記録';
+const ANALYSIS_HEADERS = ['撮影日時', '種類', '分析の結果', '分析した日時', '身長cm', '始め秒', '終わり秒', '計算の版'];
+
+/**
+ * 分析の結果を残す。1つの写真・動画に1行で、範囲や身長を変えたら同じ行を直す。文が空なら消す。
+ * 体の点の位置（計算の元）は、写真・動画と同じフォルダに置く
+ */
+function apiSaveAnalysis(p, ctx) {
+  const userFolder = getOrCreateFolderIn(ctx.folder, String(p.user || '未設定'));
+  const taken = new Date(p.recordTimestamp);
+  if (isNaN(taken.getTime())) return { status: 'error', message: '撮影日時がありません' };
+
+  if (p.points) {
+    const folder = getOrCreateFolderIn(userFolder, categoryFromTemplate(p.template));
+    const name = String(p.baseName) + '_skeleton.json';
+    const content = JSON.stringify(p.points);
+    const existing = folder.getFilesByName(name);
+    if (existing.hasNext()) existing.next().setContent(content);
+    else folder.createFile(Utilities.newBlob(content, 'application/json', name));
+  }
+
+  const sheet = getOrCreateSpreadsheet(userFolder, ANALYSIS_SHEET).getSheets()[0];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(ANALYSIS_HEADERS);
+    sheet.getRange(1, 1, 1, ANALYSIS_HEADERS.length).setFontWeight('bold');
+  }
+  const range = Array.isArray(p.range) ? p.range : ['', ''];
+  const values = [taken, String(p.kind || ''), String(p.text || ''), new Date(p.timestamp),
+    p.height || '', range[0], range[1], Number(p.version || 0)];
+  const rows = sheetRows(sheet);
+  for (var i = 0; i < rows.length; i++) {
+    if (!sameTime(rows[i][0], taken)) continue;
+    if (p.text) sheet.getRange(i + 2, 1, 1, values.length).setValues([values]);
+    else sheet.deleteRow(i + 2);
+    return { status: 'ok' };
+  }
+  if (p.text) sheet.appendRow(values);
+  return { status: 'ok' };
 }
 
+/** 記録の一覧と、それに付いた分析の結果・コメント、測った値 */
+function apiListRecords(p, ctx) {
+  const user = String(p.user || '');
+  const iso = function(value) { return value && value.getTime ? value.toISOString() : ''; };
+  const uit = ctx.folder.getFoldersByName(user);
+  const userFolder = user && uit.hasNext() ? uit.next() : null;
+  const rows = function(name) { return userFolder ? readSheetRows(userFolder, name) : []; };
+  return {
+    status: 'ok',
+    records: allRecordsIn(ctx.folder, user),
+    analyses: rows(ANALYSIS_SHEET).map(function(row) {
+      const v = row.values;
+      return {
+        taken: iso(v[0]), kind: String(v[1]), text: String(v[2]), height: Number(v[4]) || null,
+        range: v[6] === '' ? null : [Number(v[5]), Number(v[6])], version: Number(v[7]) || 0
+      };
+    }),
+    comments: rows('助言記録').map(function(row) {
+      const v = row.values;
+      return { at: iso(v[0]), taken: iso(v[1]), text: String(v[3]), marked: !!v[4] };
+    }),
+    measures: rows('測定データ').map(function(row) {
+      const v = row.values;
+      return { at: iso(v[0]), item: String(v[1]), value: String(v[2]), extra: String(v[3] || '') };
+    })
+  };
+}
+
+/** 人が見るもの（計算の元の点のファイルは除く） */
 function listRecordsIn(facilityFolder, user) {
-  return allRecordsIn(facilityFolder, user).slice(0, 100);
+  return allRecordsIn(facilityFolder, user)
+    .filter(function(r) { return r.mimeType !== 'application/json'; })
+    .slice(0, 100);
 }
 
 function allRecordsIn(facilityFolder, user) {
@@ -863,9 +975,8 @@ function allRecordsIn(facilityFolder, user) {
   if (!uit.hasNext()) return [];
   const userFolder = uit.next();
 
-  const categories = ['写真', '動画', '姿勢観察', '動作観察', '簡易検査', 'その他', 'セラピスト助言'];
   const records = [];
-  categories.forEach(function(cat) {
+  CATEGORIES.concat('セラピスト助言').forEach(function(cat) {
     const cit = userFolder.getFoldersByName(cat);
     if (!cit.hasNext()) return;
     const files = cit.next().getFiles();
@@ -1022,6 +1133,7 @@ function apiGetSharedRecords(p, ctx) {
       .map(function(r) { return { id: r.id, name: r.name, category: r.category, mimeType: r.mimeType, date: takenAt(r).toISOString() }; })
       .sort(function(a, b) { return a.date < b.date ? 1 : -1; })
       .slice(0, REPORT_LIST_MAX),
+    analysis: rows('analysis'),
     advice: rows('advice'),
     measure: rows('measure')
   };
@@ -1038,10 +1150,16 @@ function apiGetSharedFile(p, ctx) {
 
 const REPORT_SETTINGS_HEADER = '評価表に載せるもの';
 const REPORT_SETTINGS_COLUMN = 4;
-const REPORT_KINDS = ['photo', 'advice', 'measure'];
+const REPORT_KINDS = ['photo', 'analysis', 'advice', 'measure'];
 const REPORT_MODES = ['none', 'pick', 'auto']; // 載せない / 選んだものだけ / 新しいものを自動で
-const REPORT_AUTO_COUNT = { photo: 6, advice: 10, measure: 10 };
-const REPORT_PICK_MAX = { photo: 6, advice: 30, measure: 30 };
+const REPORT_AUTO_COUNT = { photo: 6, analysis: 6, advice: 10, measure: 10 };
+const REPORT_PICK_MAX = { photo: 6, analysis: 30, advice: 30, measure: 30 };
+// 載せる元のシートと、見せる列、見分けに使う列
+const REPORT_SHEETS = {
+  analysis: { name: '分析記録', columns: [0, 1, 2], keyColumn: 1 },
+  advice: { name: '助言記録', columns: [0, 2, 3], keyColumn: 2 },
+  measure: { name: '測定データ', columns: [0, 1, 2, 3], keyColumn: 1 }
+};
 const REPORT_LIST_MAX = 100;
 const THUMBNAILS_PER_CALL = 12;
 
@@ -1078,16 +1196,15 @@ function reportItems(facilityFolder, user, kind) {
   }
   const uit = facilityFolder.getFoldersByName(user);
   if (!uit.hasNext()) return [];
-  const sheetName = (kind === 'advice') ? '助言記録' : '測定データ';
-  const columns = (kind === 'advice') ? [0, 2, 3] : [0, 1, 2, 3];
-  return readSheetRows(uit.next(), sheetName).map(function(row) {
+  const source = REPORT_SHEETS[kind];
+  return readSheetRows(uit.next(), source.name).map(function(row) {
     const at = row.values[0];
     return {
       // 行番号は手直しでずれるため、日時と2つ目の列（種類・項目）で見分ける
-      key: (at && at.getTime ? at.getTime() : String(at)) + '|' + row.values[columns[1]],
-      cells: columns.map(function(c) { return row.shown[c]; })
+      key: (at && at.getTime ? at.getTime() : String(at)) + '|' + row.values[source.keyColumn],
+      cells: source.columns.map(function(c) { return row.shown[c]; })
     };
-  });
+  }).filter(function(item) { return item.cells[2]; }); // 印だけで文のないコメントは、載せるものがない
 }
 
 /** 撮影した日時。電波がなく後から送られた写真は、保存日と撮影日が違うためファイル名から読む */
@@ -1210,13 +1327,14 @@ function renderReport(fid, user, key) {
   function table(headers, items) {
     return '<table><tr><th>' + headers.join('</th><th>') + '</th></tr>' +
       items.map(function(item) {
-        return '<tr><td>' + item.cells.map(escapeHtml).join('</td><td>') + '</td></tr>';
+        return '<tr><td>' + item.cells.map(escapeHtml).join('</td><td>').replace(/\n/g, '<br>') + '</td></tr>';
       }).join('') + '</table>';
   }
 
   var cards = '';
   if (imgHtml) cards += card('📷 写真', '<div class="photos">' + imgHtml + '</div>');
-  if (chosen.advice.length) cards += card('💬 セラピストからの助言', table(['日時', '種類', 'コメント'], chosen.advice));
+  if (chosen.analysis.length) cards += card('📐 分析の結果', table(['撮った日時', '種類', '測った結果'], chosen.analysis));
+  if (chosen.advice.length) cards += card('💬 セラピストのコメント', table(['日時', '種類', 'コメント'], chosen.advice));
   if (chosen.measure.length) cards += card('📊 測定値', table(['日時', '項目', '値', '補足'], chosen.measure));
   if (!cards) cards = '<div class="card"><p class="empty">いま、お見せできる記録はありません。<br>くわしくは施設にお問い合わせください。</p></div>';
 
@@ -1319,9 +1437,11 @@ function getOrCreateSpreadsheet(folder, name) {
   return ss;
 }
 
+const CATEGORIES = ['写真', '動画', '姿勢観察', '動作観察', '簡易検査', 'その他'];
+
 function categoryFromTemplate(code) {
   if (!code) return 'その他';
-  if (code === '写真' || code === '動画') return code;
+  if (CATEGORIES.indexOf(code) >= 0) return code;
   if (code.indexOf('A') === 0) return '姿勢観察';
   if (code.indexOf('B') === 0) return '動作観察';
   if (code.indexOf('C') === 0) return '簡易検査';
