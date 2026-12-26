@@ -101,7 +101,6 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
-.home-more .wide { grid-column: 1 / -1; }
 .home-tile:active, .home-more button:active, .home-user:active { transform: scale(0.98); }
 .pending-bar {
   display: none;
@@ -1010,6 +1009,31 @@ body {
 .report-rows .report-pick { display: flex; gap: 10px; align-items: center; padding: 10px; font-size: 0.88rem; line-height: 1.5; }
 .report-rows .row-date { font-size: 0.76rem; color: var(--gray-600); }
 .report-rows .row-text { overflow-wrap: anywhere; }
+/* 事業所どうしの共有 */
+#shareScreen, #sharedScreen { background: var(--gray-50); color: var(--gray-800); }
+.share-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--gray-200); }
+.share-row:first-of-type { margin-top: 10px; }
+.share-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.share-name small { display: block; font-size: 0.8rem; font-weight: 600; color: var(--gray-600); }
+.share-name .on { color: var(--accent); }
+.share-row button, .share-retry {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.share-row button.stop { background: #fff; border-color: var(--gray-200); color: var(--gray-800); }
+.share-row button:disabled { opacity: 0.5; }
+.share-text { padding: 8px 0; border-top: 1px solid var(--gray-200); font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.share-text small { display: block; color: var(--gray-600); }
+#sharedScreen .screen-title small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--gray-600); }
+
 .report-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1103,7 +1127,8 @@ body {
       <button onclick="startCaptureFlow()">🦴 骨格ライン<wbr>・検査</button>
       <button id="loadVideoBtn">📂 動画に<wbr>骨格ライン</button>
       <button onclick="openAccountModal()">🏢 アカウント</button>
-      <button class="wide" onclick="requireUser(openReportSettings)">👪 ご家族向けの評価表</button>
+      <button onclick="requireUser(openReportSettings)">👪 ご家族向けの<wbr>評価表</button>
+      <button onclick="openShare()">🤝 ほかの事業所と<wbr>共有</button>
     </div>
   </div>
   <input type="file" id="videoFileInput" accept="video/*" style="display:none">
@@ -1256,6 +1281,23 @@ body {
 </div>
 
 <!-- ===== REPORT SETTINGS SCREEN ===== -->
+<div id="shareScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+    <div class="screen-title">ほかの事業所と共有</div>
+  </div>
+  <div class="report-body" id="shareBody"></div>
+</div>
+
+<!-- ===== 共有された方の記録（見るだけ） ===== -->
+<div id="sharedScreen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="openShare()">←</button>
+    <div class="screen-title" id="sharedTitle"></div>
+  </div>
+  <div class="report-body" id="sharedBody"></div>
+</div>
+
 <div id="reportScreen" class="screen">
   <div class="screen-header">
     <button class="back-btn" onclick="closeReportSettings()">←</button>
@@ -2741,7 +2783,9 @@ async function gasCall(payload) {
       showScreen('loginScreen');
       showToast('再ログインが必要です');
     }
-    throw new Error(result.message || 'GAS error');
+    const error = new Error(result.message || 'GAS error');
+    error.code = result.code;
+    throw error;
   }
   return result;
 }
@@ -2943,6 +2987,141 @@ function askSameName(name, existing) {
 
 function startCaptureFlow() {
   requireUser(() => showScreen('templateScreen'));
+}
+
+// ===== 事業所どうしの共有（同じ法人の中だけ。相手は見るだけ） =====
+const NO_CONNECTION = '保存先につながりませんでした。電波を確かめて、もう一度お試しください。';
+let shareRequest = 0; // 開き直したとき、前の返事で画面を書きかえないための番号
+
+function shareMessage(err) {
+  return err.code === 'SHARE' ? err.message : NO_CONNECTION;
+}
+
+function messageCard(text, retry) {
+  const card = document.createElement('div');
+  card.className = 'report-section';
+  card.innerHTML = `<p class="report-hint">${escapeHtml(text)}</p>`;
+  if (retry) {
+    const btn = document.createElement('button');
+    btn.className = 'share-retry';
+    btn.textContent = 'もう一度読み込む';
+    btn.onclick = retry;
+    card.appendChild(btn);
+  }
+  return card;
+}
+
+async function openShare() {
+  showScreen('shareScreen');
+  const request = ++shareRequest;
+  const box = document.getElementById('shareBody');
+  box.replaceChildren(messageCard('読み込んでいます…'));
+  const user = getCurrentUser();
+  try {
+    const info = await gasCall({ action: 'getShareInfo', user: user ? user.name : '' });
+    if (request === shareRequest) renderShare(info, user);
+  } catch (err) {
+    console.error('Share info error:', err);
+    if (request === shareRequest) box.replaceChildren(messageCard(shareMessage(err), openShare));
+  }
+}
+
+function shareRow(name, note, noteClass, buttonText, buttonClass, onclick) {
+  const row = document.createElement('div');
+  row.className = 'share-row';
+  row.innerHTML = `<div class="share-name">${escapeHtml(name)}<small class="${noteClass}">${escapeHtml(note)}</small></div>`;
+  const btn = document.createElement('button');
+  btn.className = buttonClass;
+  btn.textContent = buttonText;
+  btn.onclick = () => onclick(btn);
+  row.appendChild(btn);
+  return row;
+}
+
+function shareSection(title, hint) {
+  const section = document.createElement('div');
+  section.className = 'report-section';
+  section.innerHTML = `<h3>${escapeHtml(title)}</h3><p class="report-hint">${escapeHtml(hint)}</p>`;
+  return section;
+}
+
+function renderShare(info, user) {
+  const box = document.getElementById('shareBody');
+  if (info.together) {
+    box.replaceChildren(messageCard('この法人は、すべての事業所で記録をまとめて使う設定です。共有のボタンは要りません。'));
+    return;
+  }
+
+  const give = shareSection(
+    user ? `${user.name} さんの記録を見せる事業所` : '記録を見せる事業所',
+    !user ? '最初の画面で利用者を選ぶと、見せる事業所を決められます。'
+      : !info.partners.length ? '同じ法人の中に、ほかの事業所がまだ登録されていません。'
+      : '選んだ事業所の職員が、この方の写真・動画・助言・測定値を見られます。相手は見るだけで、足したり消したりはできません。');
+  if (user) {
+    info.partners.forEach(partner => give.appendChild(shareRow(
+      partner.name, partner.shared ? '共有しています' : '共有していません', partner.shared ? 'on' : '',
+      partner.shared ? 'やめる' : '共有する', partner.shared ? 'stop' : '',
+      btn => setShare(user, partner, !partner.shared, btn))));
+  }
+
+  const receive = shareSection('ほかの事業所から見せてもらっている方',
+    info.received.length ? '見るだけです。この方をこちらで撮るときは、最初の画面でこちらの利用者として選んでください。' : 'いまはいません。');
+  info.received.forEach(shared => receive.appendChild(shareRow(
+    `${shared.user} さん`, `${shared.fromName} から`, '', '見る', '', () => openShared(shared))));
+
+  box.replaceChildren(give, receive);
+}
+
+async function setShare(user, partner, on, btn) {
+  const question = on
+    ? `${user.name} さんの記録を、「${partner.name}」の職員が見られるようにします。\nご本人やご家族の了解は取れていますか？`
+    : `${user.name} さんの記録を、「${partner.name}」から見えないようにします。よいですか？`;
+  if (!confirm(question)) return;
+  const request = shareRequest;
+  btn.disabled = true;
+  try {
+    const info = await gasCall({ action: 'setShare', user: user.name, to: partner.facilityId, on });
+    showToast(on ? `「${partner.name}」と共有しました ✓` : `「${partner.name}」との共有をやめました`);
+    if (request === shareRequest) renderShare(info, user);
+  } catch (err) {
+    console.error('Share error:', err);
+    showToast(err.code === 'SHARE' ? err.message : '変えられたか確かめられませんでした。画面を開き直してください');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function openShared(shared) {
+  showScreen('sharedScreen');
+  const request = ++shareRequest;
+  document.getElementById('sharedTitle').innerHTML =
+    `${escapeHtml(shared.user)} さん<small>${escapeHtml(shared.fromName)} の記録・見るだけ</small>`;
+  const box = document.getElementById('sharedBody');
+  box.replaceChildren(messageCard('読み込んでいます…'));
+  const source = { from: shared.from, user: shared.user };
+  let result;
+  try {
+    result = await gasCall({ action: 'getSharedRecords', ...source });
+  } catch (err) {
+    console.error('Shared records error:', err);
+    if (request === shareRequest) box.replaceChildren(messageCard(shareMessage(err), err.code === 'SHARE' ? null : () => openShared(shared)));
+    return;
+  }
+  if (request !== shareRequest) return;
+
+  const files = shareSection('📷 写真・動画', result.files.length ? '' : 'まだありません。');
+  result.files.forEach(rec => files.appendChild(cloudCard(rec, { action: 'getSharedFile', ...source })));
+  const texts = (title, rows) => {
+    const section = shareSection(title, rows.length ? '' : 'まだありません。');
+    rows.forEach(([date, ...cells]) => {
+      const line = document.createElement('div');
+      line.className = 'share-text';
+      line.innerHTML = `<small>${escapeHtml(date)}</small>${escapeHtml(cells.filter(Boolean).join('　'))}`;
+      section.appendChild(line);
+    });
+    return section;
+  };
+  box.replaceChildren(files, texts('💬 助言', result.advice), texts('📊 測定値', result.measure));
 }
 
 // ===== 評価表に載せるもの（利用者ごとに決める） =====
@@ -3253,44 +3432,46 @@ async function renderCloudHistory() {
   }
 
   list.innerHTML = '';
-  records.forEach(rec => {
-    const card = document.createElement('div');
-    card.className = 'history-card';
-
-    const thumb = document.createElement('div');
-    thumb.className = 'history-thumb';
-    thumb.textContent = rec.mimeType.startsWith('image/') ? '🖼' :
-                        rec.mimeType.startsWith('video/') ? '🎬' : '📄';
-
-    const info = document.createElement('div');
-    info.className = 'history-info';
-    const d = new Date(rec.date);
-    const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    info.innerHTML = `
-      <span class="h-code">${escapeHtml(rec.category)}</span>
-      <div class="h-date">${dateStr}</div>
-      <div class="h-date" style="font-size:0.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(rec.name)}</div>
-    `;
-
-    const actions = document.createElement('div');
-    actions.className = 'history-actions-col';
-    const viewBtn = document.createElement('button');
-    viewBtn.className = 'h-btn view';
-    viewBtn.textContent = '表示';
-    viewBtn.onclick = () => viewCloudFile(rec);
-    actions.appendChild(viewBtn);
-
-    card.appendChild(thumb);
-    card.appendChild(info);
-    card.appendChild(actions);
-    list.appendChild(card);
-  });
+  records.forEach(rec => list.appendChild(cloudCard(rec)));
 }
 
-async function viewCloudFile(rec) {
+/** 保存先の記録1件分。source は、中身を読むときの頼み方 */
+function cloudCard(rec, source) {
+  const card = document.createElement('div');
+  card.className = 'history-card';
+
+  const thumb = document.createElement('div');
+  thumb.className = 'history-thumb';
+  thumb.textContent = rec.mimeType.startsWith('image/') ? '🖼' :
+                      rec.mimeType.startsWith('video/') ? '🎬' : '📄';
+
+  const info = document.createElement('div');
+  info.className = 'history-info';
+  const d = new Date(rec.date);
+  const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  info.innerHTML = `
+    <span class="h-code">${escapeHtml(rec.category)}</span>
+    <div class="h-date">${dateStr}</div>
+  `;
+
+  const actions = document.createElement('div');
+  actions.className = 'history-actions-col';
+  const viewBtn = document.createElement('button');
+  viewBtn.className = 'h-btn view';
+  viewBtn.textContent = '表示';
+  viewBtn.onclick = () => viewCloudFile(rec, source);
+  actions.appendChild(viewBtn);
+
+  card.appendChild(thumb);
+  card.appendChild(info);
+  card.appendChild(actions);
+  return card;
+}
+
+async function viewCloudFile(rec, source = { action: 'getFileData' }) {
   showToast('読み込み中...');
   try {
-    const result = await gasCall({ action: 'getFileData', fileId: rec.id });
+    const result = await gasCall({ ...source, fileId: rec.id });
     const byteChars = atob(result.base64);
     const bytes = new Uint8Array(byteChars.length);
     for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);

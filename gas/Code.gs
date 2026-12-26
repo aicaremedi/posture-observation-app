@@ -9,10 +9,11 @@
  *  - システム管理API（法人・事業所の発行/停止/パスワード再発行）
  *  - Google Driveへの自動保存（法人/事業所/利用者/カテゴリ別フォルダ）
  *  - 評価表ページ配信（?page=report&fid=..&user=..&key=..）。載せるものは利用者ごとに事業所が決める
+ *  - 事業所どうしの共有（同じ法人の中だけ。利用者ごとに相手を選び、相手は見るだけ）
  *  - cleanupOldVideos: 1年より古い動画の自動削除（日次トリガー）
  *
  * 管理DB: マイドライブ >「姿勢観察アプリデータ」>「_システム管理」スプレッドシート
- *   - 法人シート / 事業所シート / 設定シート（システム管理者パスワード）
+ *   - 法人シート / 事業所シート / 設定シート（システム管理者パスワード） / 共有シート
  */
 
 const ROOT_FOLDER_NAME = '姿勢観察アプリデータ';
@@ -66,6 +67,10 @@ function doPost(e) {
       case 'getReportInfo': r = withFacility(p, apiGetReportInfo); break;
       case 'saveReportSettings': r = withFacility(p, apiSaveReportSettings); break;
       case 'getThumbnails': r = withFacility(p, apiGetThumbnails); break;
+      case 'getShareInfo': r = withFacility(p, apiGetShareInfo); break;
+      case 'setShare': r = withFacility(p, apiSetShare); break;
+      case 'getSharedRecords': r = withFacility(p, apiGetSharedRecords); break;
+      case 'getSharedFile': r = withFacility(p, apiGetSharedFile); break;
       default: r = { status: 'error', message: '不明なaction: ' + p.action };
     }
     return jsonOut(r);
@@ -730,7 +735,10 @@ function withFacility(p, fn) {
   // 保存単位: '法人' なら法人フォルダを共有（同一法人の全事業所で利用者・記録を共有）
   const scope = corp ? String(corp[10] || '事業所') : '事業所';
   const facilityFolder = (scope === '法人') ? corpFolder : getOrCreateFolderIn(corpFolder, String(row[1]));
-  return fn(p, { folder: facilityFolder, facilityId: String(row[0]), facilityName: String(row[1]) });
+  return fn(p, {
+    folder: facilityFolder, facilityId: String(row[0]), facilityName: String(row[1]),
+    corpRow: corp, together: scope === '法人'
+  });
 }
 
 // ===== 利用者管理（事業所スコープ） =====
@@ -808,7 +816,12 @@ function apiSaveMeasurement(p, ctx) {
     sheet.appendRow(['日時', '項目', '値', '補足']);
     sheet.getRange(1, 1, 1, 4).setFontWeight('bold');
   }
-  sheet.appendRow([new Date(p.timestamp), p.item, p.value, p.extra || '']);
+  // 返事が届かず送り直された結果を、二重に残さない
+  const at = new Date(p.timestamp);
+  const existed = sheetRows(sheet).slice(-20).some(function(r) {
+    return r[0] && r[0].getTime && Math.abs(r[0].getTime() - at.getTime()) < 1000 && String(r[1]) === String(p.item);
+  });
+  if (!existed) sheet.appendRow([at, p.item, p.value, p.extra || '']);
   return { status: 'ok' };
 }
 
@@ -870,8 +883,13 @@ function allRecordsIn(facilityFolder, user) {
 }
 
 function apiGetFileData(p, ctx) {
-  const file = DriveApp.getFileById(String(p.fileId));
-  if (!isInsideFolder(file, ctx.folder)) {
+  return readFileIn(ctx.folder, p.fileId);
+}
+
+/** 指定フォルダの中のファイルだけを読む */
+function readFileIn(folder, fileId) {
+  const file = DriveApp.getFileById(String(fileId));
+  if (!isInsideFolder(file, folder)) {
     return { status: 'error', message: 'アクセスできないファイルです' };
   }
   if (file.getSize() > MAX_VIEW_BYTES) {
@@ -899,6 +917,120 @@ function isInsideFolder(file, targetFolder) {
     depth++;
   }
   return false;
+}
+
+// ===== 事業所どうしの共有（同じ法人の中だけ。相手は見るだけ） =====
+// 管理DBの「共有」シートに1件1行で残す。やめた共有も消さず、やめた日時を入れて後から確かめられるようにする
+
+const SHARE_HEADERS = ['共有元', '利用者名', '共有先', '始めた日時', 'やめた日時'];
+const SHARE_ENDED_COLUMN = 5;
+
+function shareSheet() {
+  return ensureSheet(getSystemSS(), '共有', SHARE_HEADERS);
+}
+
+function activeShares() {
+  return sheetRows(shareSheet()).map(function(r, i) {
+    return { row: i + 2, from: String(r[0]), user: String(r[1]), to: String(r[2]), ended: r[4] };
+  }).filter(function(s) { return s.from && !s.ended; });
+}
+
+/** 同じ法人の、ほかの有効な事業所 */
+function partnerFacilities(ctx) {
+  if (!ctx.corpRow || ctx.together) return [];
+  return facilityRows().filter(function(r) {
+    return String(r[2]) === String(ctx.corpRow[0]) && String(r[5]) === '有効' && String(r[0]) !== ctx.facilityId;
+  });
+}
+
+function findPartner(ctx, facilityId) {
+  return partnerFacilities(ctx).filter(function(r) { return String(r[0]) === String(facilityId || ''); })[0] || null;
+}
+
+function apiGetShareInfo(p, ctx) {
+  const shares = activeShares();
+  const user = String(p.user || '');
+  const received = [];
+  shares.forEach(function(s) {
+    const from = s.to === ctx.facilityId ? findPartner(ctx, s.from) : null;
+    if (from) received.push({ from: s.from, fromName: String(from[1]), user: s.user });
+  });
+  return {
+    status: 'ok',
+    together: ctx.together,
+    partners: partnerFacilities(ctx).map(function(r) {
+      const id = String(r[0]);
+      return {
+        facilityId: id, name: String(r[1]),
+        shared: shares.some(function(s) { return s.from === ctx.facilityId && s.user === user && s.to === id; })
+      };
+    }),
+    received: received
+  };
+}
+
+function apiSetShare(p, ctx) {
+  const user = String(p.user || '');
+  const to = String(p.to || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const current = activeShares().filter(function(s) {
+      return s.from === ctx.facilityId && s.user === user && s.to === to;
+    });
+    if (p.on !== true) {
+      current.forEach(function(s) { shareSheet().getRange(s.row, SHARE_ENDED_COLUMN).setValue(new Date()); });
+    } else if (!current.length) {
+      if (!findPartner(ctx, to)) return { status: 'error', code: 'SHARE', message: '同じ法人の事業所とだけ共有できます' };
+      if (!findUserRow(getUsersSheetIn(ctx.folder), user)) {
+        return { status: 'error', code: 'SHARE', message: 'この方は、まだ事業所のリストに載っていません' };
+      }
+      shareSheet().appendRow([ctx.facilityId, user, to, new Date(), '']);
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return apiGetShareInfo(p, ctx);
+}
+
+/** いま共有されている方のフォルダだけを返す。見るたびに確かめるので、やめた時点で見えなくなる */
+function sharedFolders(p, ctx) {
+  const from = findPartner(ctx, p.from);
+  const user = String(p.user || '');
+  if (!from || !activeShares().some(function(s) {
+    return s.from === String(p.from) && s.user === user && s.to === ctx.facilityId;
+  })) return null;
+  const facility = corpDataFolderFor(ctx.corpRow, from);
+  const it = facility.getFoldersByName(user);
+  return { facility: facility, user: it.hasNext() ? it.next() : null };
+}
+
+const SHARE_ENDED = { status: 'error', code: 'SHARE', message: 'この方の共有は終わっています' };
+
+function apiGetSharedRecords(p, ctx) {
+  const folders = sharedFolders(p, ctx);
+  if (!folders) return SHARE_ENDED;
+  const user = String(p.user);
+  const rows = function(kind) {
+    return reportItems(folders.facility, user, kind).slice(0, REPORT_LIST_MAX).map(function(item) { return item.cells; });
+  };
+  return {
+    status: 'ok',
+    files: allRecordsIn(folders.facility, user)
+      .filter(function(r) { return /^(image|video)\//.test(r.mimeType); })
+      .map(function(r) { return { id: r.id, name: r.name, category: r.category, mimeType: r.mimeType, date: takenAt(r).toISOString() }; })
+      .sort(function(a, b) { return a.date < b.date ? 1 : -1; })
+      .slice(0, REPORT_LIST_MAX),
+    advice: rows('advice'),
+    measure: rows('measure')
+  };
+}
+
+function apiGetSharedFile(p, ctx) {
+  const folders = sharedFolders(p, ctx);
+  if (!folders || !folders.user) return SHARE_ENDED;
+  return readFileIn(folders.user, p.fileId);
 }
 
 // ===== 評価表に載せるもの（利用者ごとに事業所が決める） =====
