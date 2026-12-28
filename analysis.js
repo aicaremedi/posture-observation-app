@@ -20,6 +20,8 @@ const Analysis = (() => {
     ['hipL', 23], ['hipR', 24], ['kneeL', 25], ['kneeR', 26], ['ankleL', 27], ['ankleR', 28],
   ];
   const SIDE_NAME = { L: '左', R: '右' };
+  const SIDE_COLOR = { L: '#2563eb', R: '#dc2626' };
+  const CENTER_COLOR = '#0f9f6e';
 
   const SEEN = 0.6;           // 点の確かさがこれより低いときは、角度に使わない
   const FRONT_WIDTH = 0.55;   // 肩はば÷胴の長さ。これより広ければ、正面か後ろ向き
@@ -363,13 +365,54 @@ const Analysis = (() => {
     return [...lines, ...result.notes.map(n => `※ ${n}`)].join('\n');
   }
 
-  /** 測った点と重心の目安を、確かめるために絵の上へ描く */
+  /** t 秒のときの点の位置。動画でなめらかに動いて見えるよう、前後の2こまの間をつなぐ */
+  function sampleAt(samples, t) {
+    const next = samples.findIndex(s => s.t > t);
+    const a = samples[next - 1];
+    const b = samples[next];
+    if (!a || !b || !a.p || !b.p) return samples.reduce((x, y) => Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x);
+    const ratio = (t - a.t) / (b.t - a.t);
+    return { t, p: a.p.map((point, i) => point.map((value, k) => value + (b.p[i][k] - value) * ratio)) };
+  }
+
+  /** 測った点を線でつないで人の形にし、重心の目安といっしょに絵の上へ描く */
   function drawPoints(ctx, data, t, w, h) {
     if (!data.samples) return;
-    const nearest = data.samples.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
-    const f = readFrame(nearest, w, h);
+    const f = readFrame(sampleAt(data.samples, t), w, h);
     if (!f) return;
     const size = Math.max(4, Math.max(w, h) / 160);
+    const visible = name => f.at[name].v >= 0.5;
+
+    const bones = []; // [色, 線の形]
+    const bone = (color, a, b) => {
+      const path = new Path2D();
+      path.moveTo(a.x, a.y);
+      path.lineTo(b.x, b.y);
+      bones.push([color, path]);
+    };
+    const joined = (color, ...names) => names.slice(1).forEach((name, i) => {
+      if (visible(names[i]) && visible(name)) bone(color, f.at[names[i]], f.at[name]);
+    });
+    if (['nose', 'earL', 'earR'].some(visible)) {
+      const head = middle(f.at.earL, f.at.earR);
+      const radius = 0.2 * f.trunk;
+      const neck = distance(f.shoulder, head);
+      if (neck > radius) bone(CENTER_COLOR, f.shoulder, between(head, f.shoulder, radius / neck));
+      const circle = new Path2D();
+      circle.arc(head.x, head.y, radius, 0, 2 * Math.PI);
+      bones.push([CENTER_COLOR, circle]);
+    }
+    bone(CENTER_COLOR, f.shoulder, f.hip);
+    joined(CENTER_COLOR, 'shoulderL', 'shoulderR');
+    joined(CENTER_COLOR, 'hipL', 'hipR');
+    Object.entries(SIDE_COLOR).forEach(([s, color]) => {
+      joined(color, 'shoulder' + s, 'elbow' + s, 'wrist' + s);
+      joined(color, 'hip' + s, 'knee' + s, 'ankle' + s);
+    });
+    ctx.lineCap = 'round';
+    bones.forEach(([, path]) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 1.9; ctx.stroke(path); });
+    bones.forEach(([color, path]) => { ctx.strokeStyle = color; ctx.lineWidth = size * 1.2; ctx.stroke(path); });
+
     const dot = (p, color, radius) => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, 2 * Math.PI);
@@ -380,8 +423,8 @@ const Analysis = (() => {
       ctx.stroke();
     };
     POINTS.forEach(([name]) => {
-      if (/ear|nose/.test(name) || f.at[name].v < 0.5) return;
-      dot(f.at[name], name.endsWith('L') ? '#2563eb' : '#dc2626', size);
+      if (/ear|nose/.test(name) || !visible(name)) return;
+      dot(f.at[name], SIDE_COLOR[name.slice(-1)], size);
     });
     if (f.com) dot(f.com, '#facc15', size * 1.8);
   }

@@ -1091,7 +1091,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=1"></script>
+<script src="analysis.js?v=2"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -1994,9 +1994,8 @@ function requireUser(next) {
 
 function userChosen() {
   const next = afterUserChosen;
-  if (!next) return;
   closeUserModal();
-  next();
+  if (next) next();
 }
 
 function closeUserModal() {
@@ -2071,7 +2070,7 @@ async function addUser(name) {
 
 function chooseUser(name) {
   setCurrentUser(name);
-  renderUserList();
+  showToast(`${name} さんを選びました`);
   userChosen();
 }
 
@@ -3300,7 +3299,7 @@ function renderAnalysis() {
   const hasNumbers = done && item.analysis.text.split('\n').some(line => !line.startsWith('※'));
   if (hasNumbers) {
     html += `<div class="analysis-tools">
-      ${blob ? `<button class="soft-btn" aria-pressed="${work.showPoints}" onclick="togglePoints()">測った点を見る</button>` : ''}
+      ${blob ? `<button class="soft-btn" aria-pressed="${work.showPoints}" onclick="togglePoints()">測った所を線で見る</button>` : ''}
       <label>身長 <input type="text" id="workHeight" inputmode="decimal" autocomplete="off" value="${work.height || ''}" onchange="changeHeight()"> cm</label></div>
       <p class="report-hint">写真や動画から読んだ、およその数字です。角度は2°ほどずれることがあります。身長を入れると、長さをcmで出します。</p>`;
   }
@@ -3321,7 +3320,7 @@ async function changeHeight() {
   await rewriteAnalysis(current);
 }
 
-/** 測った点と重心の目安を重ねて、読みちがいがないか目で確かめる */
+/** 測った点をつないだ人の形と重心の目安を重ねて、読みちがいがないか目で確かめる */
 async function togglePoints() {
   const current = work;
   try {
