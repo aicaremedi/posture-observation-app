@@ -35,7 +35,8 @@ const Analysis = (() => {
   const SMALL_LEAN = 3;       // 正面から見た体幹のかたむき（°）
   const SMALL_HEAD = 5;       // 正面から見た頭のかたむき（°）
   const SMALL_GAP = 1.25;     // 左右の高さの差と、左右のずれ（身長の%。160cmの方で2cm）
-  const SMALL_TOE = 5;        // 足先の開きの左右差（身長の%）。読み方のずれが大きいので、はっきりちがう時だけ言う
+  const SMALL_LEG = 1.75;     // 膝と足首の左右の高さの差（身長の%。160cmの方で3cm）
+  const SMALL_TOE = 6;        // 足先の開きの左右差（身長の%）。読み方のずれが大きいので、はっきりちがう時だけ言う
   const SMALL_DEPTH = 2.5;    // 真横から見た前後のずれ（身長の%。160cmの方で4cm）
   const SMALL_MOVE = 2;       // 重心の動きが身長の2%より小さいときは、動いたと言わない
   const STANDING_LEGS = 1.35; // 腰から足首までの高さ÷胴の長さ。立つと約1.7、座ると約0.85
@@ -221,12 +222,12 @@ const Analysis = (() => {
   function frontRows(frames, height, isVideo, still) {
     const [is, being] = isVideo ? ['でした', 'いました'] : ['です', 'います'];
     const rows = [];
-    const gapRow = (label, part, name, even, uneven, withAngle) => {
+    const gapRow = (label, part, small, even, uneven, withAngle) => {
       const gap = typical(frames, both(part), f => drop(f, part));
       if (gap === null) return;
       const [low, high] = gap > 0 ? ['左', '右'] : ['右', '左'];
       const angle = withAngle ? `（かたむき ${about(Math.abs(typical(frames, both(part), f => tilt(f, part))))}）` : '';
-      rows.push([label, Math.abs(gap) < SMALL_GAP ? `${even}、ほぼ同じ高さ${is}`
+      rows.push([label, Math.abs(gap) < small ? `${even}、ほぼ同じ高さ${is}`
         : `${uneven(low, high)} ${lengthText(Math.abs(gap), height)} 低くなって${being}${angle}`]);
     };
 
@@ -235,7 +236,7 @@ const Analysis = (() => {
       rows.push(['頭部', Math.abs(head) < SMALL_HEAD ? `左右の耳は、ほぼ同じ高さ${is}`
         : `頭が、本人の${head > 0 ? '左' : '右'}へ ${about(Math.abs(head))} かたむいて${being}`]);
     }
-    gapRow('肩', 'shoulder', '肩', '左右の肩は', (low, high) => `${low}の肩が、${high}の肩より`, true);
+    gapRow('肩', 'shoulder', SMALL_GAP, '左右の肩は', (low, high) => `${low}の肩が、${high}の肩より`, true);
     const lean = median(frames.map(sideLean));
     if (!isVideo) {
       rows.push(['体幹', Math.abs(lean) < SMALL_LEAN ? '体幹は、左右にほぼまっすぐです'
@@ -245,10 +246,10 @@ const Analysis = (() => {
       const parts = [['左', max(leans)], ['右', -min(leans)]].filter(([, size]) => size >= SMALL_LEAN).map(([side, size]) => `本人の${side}へ 最大で${about(size)}`);
       rows.push(['体幹', parts.length ? `体幹が、${parts.join('、')} かたむきました` : '体幹は、左右にほぼまっすぐのままでした']);
     }
-    gapRow('骨盤', 'hip', '骨盤', '骨盤の左右は', (low, high) => `骨盤の${low}側が、${high}側より`, true);
+    gapRow('骨盤', 'hip', SMALL_GAP, '骨盤の左右は', (low, high) => `骨盤の${low}側が、${high}側より`, true);
     if (!still) return rows; // 足が動いている間は、ひざから下の左右の差に意味がない
 
-    gapRow('膝', 'knee', '膝', '左右の膝は', (low, high) => `${low}の膝が、${high}の膝より`);
+    gapRow('膝', 'knee', SMALL_LEG, '左右の膝は', (low, high) => `${low}の膝が、${high}の膝より`);
     const upright = frames.filter(isStanding);
     const standing = upright.length >= 0.9 * frames.length;
     if (standing) {
@@ -258,7 +259,7 @@ const Analysis = (() => {
         rows.push(['膝', `${SIDE_NAME[side]}の膝が、股関節と足首を結ぶ線より ${out > 0 ? '外' : '内'}へ ${lengthText(Math.abs(out), height)} 出て${being}`]);
       });
     }
-    gapRow('足関節', 'ankle', '足首', '左右の足首は', (low, high) => `${low}の足首が、${high}の足首より`);
+    gapRow('足関節', 'ankle', SMALL_LEG, '左右の足首は', (low, high) => `${low}の足首が、${high}の足首より`);
     const toeOut = typical(frames, both('heel', 'toe'), f => ((f.at.toeL.x - f.at.heelL.x) + (f.at.toeR.x - f.at.heelR.x)) * f.leftward / f.bodyPx * 100);
     if (toeOut !== null && Math.abs(toeOut) >= SMALL_TOE) {
       const [wide, other] = toeOut > 0 ? ['左', '右'] : ['右', '左'];
@@ -296,19 +297,19 @@ const Analysis = (() => {
    * plus・minus … [向き, 動き, 関節の動きの名前]。文は「前へ 約10° 上がって＋います＋（屈曲）」
    */
   const SIDE_PARTS = [
-    { label: '頭部', name: () => '顔', parts: ['ear', 'eye'], small: 15, rough: true, still: 'ほぼまっすぐ前向き',
+    { label: '頭部', name: () => '顔', parts: ['ear', 'eye'], small: 20, rough: true, still: 'ほぼまっすぐ前向き',
       read: facePitch, plus: ['上へ', '向いて', ''], minus: ['下へ', '向いて', ''] },
     { label: '頸部', name: () => '首（肩から耳まで）', parts: ['shoulder', 'ear'], small: 10, still: 'ほぼまっすぐ',
       read: f => -limb(f, 'ear', 'shoulder'), plus: ['前へ', 'かたむいて', ''], minus: ['後ろへ', 'かたむいて', ''] },
-    { label: '体幹', name: () => '体幹（胸と腰）', parts: ['shoulder', 'hip'], small: 5, still: 'ほぼまっすぐ',
+    { label: '体幹', name: () => '体幹（胸と腰）', parts: ['shoulder', 'hip'], small: 10, still: 'ほぼまっすぐ',
       read: f => -limb(f, 'shoulder', 'hip'), plus: ['前へ', 'かたむいて', ''], minus: ['後ろへ', 'かたむいて', ''] },
     { label: '肩関節', name: side => `${side}腕`, parts: ['hip', 'shoulder', 'elbow'], small: 10, still: 'ほぼ体幹にそった形',
       read: f => turned(limb(f, 'shoulder', 'elbow') - limb(f, 'shoulder', 'hip')), plus: ['前へ', '上がって', '（屈曲）'], minus: ['後ろへ', '引いて', '（伸展）'] },
-    { label: '肘関節', name: side => `${side}ひじ`, parts: ['shoulder', 'elbow', 'wrist'], small: 10, still: 'ほぼまっすぐ',
+    { label: '肘関節', name: side => `${side}ひじ`, parts: ['shoulder', 'elbow', 'wrist'], small: 15, still: 'ほぼまっすぐ',
       read: f => turned(limb(f, 'elbow', 'wrist') - limb(f, 'shoulder', 'elbow')), plus: ['', '曲がって', '（屈曲）'], minus: ['後ろへ', '反って', '（伸展）'] },
     { label: '手関節', name: side => `${side}手首`, parts: ['elbow', 'wrist', 'index', 'pinky'], small: 20, rough: true, still: 'ほぼまっすぐ',
       read: f => turned(swing(f, near(f, 'wrist'), hand(f)) - limb(f, 'elbow', 'wrist')), plus: ['前へ', '曲がって', ''], minus: ['後ろへ', '曲がって', ''] },
-    { label: '股関節', name: side => `${side}の股関節`, parts: ['shoulder', 'hip', 'knee'], small: 10, still: 'ほぼまっすぐ',
+    { label: '股関節', name: side => `${side}の股関節`, parts: ['shoulder', 'hip', 'knee'], small: 12, still: 'ほぼまっすぐ',
       read: f => turned(limb(f, 'hip', 'knee') - limb(f, 'shoulder', 'hip')), plus: ['', '曲がって', '（屈曲）'], minus: ['後ろへ', '伸びて', '（伸展）'] },
     { label: '膝関節', name: side => `${side}ひざ`, parts: ['hip', 'knee', 'ankle'], small: 10, still: 'ほぼまっすぐ',
       read: f => turned(limb(f, 'hip', 'knee') - limb(f, 'knee', 'ankle')), plus: ['', '曲がって', '（屈曲）'], minus: ['後ろへ', '反って', '（伸展）'] },
