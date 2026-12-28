@@ -9,15 +9,17 @@
  * 良し悪しや病気のことは書かない。向きが合わず確かに言えない数字は、出さない。
  */
 const Analysis = (() => {
-  const VERSION = 1;
+  const VERSION = 2; // 2＝かかとと足先の点を足した
   const SAMPLES_PER_SEC = 10;
   const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 
-  // 残す点（名前と、骨格の部品での番号）。L・R は、映っている本人の左・右
+  // 残す点（名前と、骨格の部品での番号）。L・R は、映っている本人の左・右。
+  // 前に残した記録は、この順の途中までしか無い。並べかえず、後ろに足す
   const POINTS = [
     ['nose', 0], ['earL', 7], ['earR', 8],
     ['shoulderL', 11], ['shoulderR', 12], ['elbowL', 13], ['elbowR', 14], ['wristL', 15], ['wristR', 16],
     ['hipL', 23], ['hipR', 24], ['kneeL', 25], ['kneeR', 26], ['ankleL', 27], ['ankleR', 28],
+    ['heelL', 29], ['heelR', 30], ['toeL', 31], ['toeR', 32],
   ];
   const SIDE_NAME = { L: '左', R: '右' };
   const SIDE_COLOR = { L: '#2563eb', R: '#dc2626' };
@@ -36,6 +38,12 @@ const Analysis = (() => {
   const SIT_RISE = 0.25;
   const MIDWAY_RISE = 0.15;
   const SETTLED = 0.08;
+
+  // ジャンプ。足が床から離れた高さを、身長の何%かで見る
+  const JUMP_MIN = 3;         // これより低いものは、読み方のずれと見分けられないので言わない
+  const OFF_FLOOR = 1.5;      // これより上がっている間を、足が離れている間とみなす
+  const FLOOR_REACH = 0.55;   // 床の高さを、前後この秒数の中の足の位置から決める
+  const GRAVITY = 981;        // cm/秒²
 
   // ----- 小さな計算 -----
   const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -70,7 +78,7 @@ const Analysis = (() => {
     if (!sample.p) return null;
     const at = {};
     POINTS.forEach(([name], i) => {
-      const [x, y, v] = sample.p[i];
+      const [x, y, v] = sample.p[i] || [0, 0, 0];
       at[name] = { x: x * w, y: y * h, v };
     });
     const seen = (...names) => names.every(name => at[name].v >= SEEN);
@@ -99,6 +107,8 @@ const Analysis = (() => {
     f.legs = ['L', 'R'].filter(s => ['hip', 'knee', 'ankle'].every(part => at[part + s].v >= 0.5));
     f.bodyPx = bodyHeightInPicture(f);
     f.com = centerOfMass(f);
+    const soles = ['heelL', 'toeL', 'heelR', 'toeR'].filter(name => at[name].v >= 0.5).map(name => at[name].y);
+    f.sole = soles.length ? max(soles) : null; // 両足の中で、いちばん低い所
     return f;
   }
 
@@ -144,6 +154,7 @@ const Analysis = (() => {
   }
 
   // ----- 文にする -----
+  // 1行に1つ「体の所：何が、どうなっているか」。それだけ読んでも、何のことか分かる文にする
   const about = value => `約${Math.round(value)}°`;
   const seconds = value => `${value.toFixed(1)}秒`;
 
@@ -153,10 +164,8 @@ const Analysis = (() => {
   }
   const smallMoveText = height => height ? `${Math.ceil(SMALL_MOVE * height / 100)}cm` : `身長の${SMALL_MOVE}%`;
 
-  function tiltRow(label, degreesLeftLow) {
-    const size = Math.abs(degreesLeftLow);
-    return [label, size < SMALL_ANGLE ? `ほとんどない（${SMALL_ANGLE}°より小さい）` : `${degreesLeftLow > 0 ? '左' : '右'}が低い ${about(size)}`];
-  }
+  /** 何回もあるとき「1回目 ◯、2回目 ◯」と並べる */
+  const eachTime = texts => texts.length > 1 ? texts.map((text, i) => `${i + 1}回目 ${text}`).join('、') : texts[0];
 
   /** 左右の点を結んだ線のかたむき。本人の左が低いと＋ */
   function tilt(f, part) {
@@ -165,39 +174,55 @@ const Analysis = (() => {
     return degrees(Math.atan2(left.y - right.y, Math.abs(left.x - right.x)));
   }
 
+  function tiltRow(part, degreesLeftLow, isVideo) {
+    const size = Math.abs(degreesLeftLow);
+    const [low, high] = degreesLeftLow > 0 ? ['左', '右'] : ['右', '左'];
+    const [label, both, uneven] = part === 'shoulder'
+      ? ['肩', '左右の肩は', `${low}の肩が、${high}の肩より`]
+      : ['骨盤', '骨盤の左右は', `骨盤の${low}側が、${high}側より`];
+    const past = isVideo ? 'でした' : 'です';
+    return [label, size < SMALL_ANGLE
+      ? `${both}、ほぼ同じ高さ${past}（差は${SMALL_ANGLE}°より小さい）`
+      : `${uneven}低くなってい${isVideo ? 'ました' : 'ます'}。かたむきは ${about(size)}${past}`];
+  }
+
   const sideLean = f => f.lean * f.leftward;    // 本人の左へ倒れると＋
   const forwardLean = f => f.lean * f.forward;  // 前へ倒れると＋
   const nearLegSeen = f => f.near && f.seen('hip' + f.near, 'knee' + f.near, 'ankle' + f.near);
   const kneeBend = f => bend(f.at['hip' + f.near], f.at['knee' + f.near], f.at['ankle' + f.near]);
   const hipBend = f => bend(f.at['shoulder' + f.near], f.at['hip' + f.near], f.at['knee' + f.near]);
 
-  function leanText(value, plus, minus) {
-    return Math.abs(value) < SMALL_ANGLE ? `ほぼまっすぐ（${SMALL_ANGLE}°より小さい）` : `${value > 0 ? plus : minus}へ ${about(Math.abs(value))}`;
+  const LEFT_RIGHT = { axis: '左右', plus: '本人の左', minus: '本人の右' };
+  const FRONT_BACK = { axis: '前後', plus: '前', minus: '後ろ' };
+  const straight = (axis, end) => `上半身は、${axis}にほぼまっすぐ${end}（かたむきは${SMALL_ANGLE}°より小さい）`;
+
+  function leanRow(value, { axis, plus, minus }) {
+    return ['上半身', Math.abs(value) < SMALL_ANGLE ? straight(axis, 'です')
+      : `上半身が、${value > 0 ? plus : minus}へ ${about(Math.abs(value))} かたむいています`];
   }
 
-  /** 動画の中で、体がどちらへどれだけ倒れたか */
-  function leanRangeText(values, plus, minus) {
+  /** 動画の中で、上半身がどちらへどれだけ倒れたか */
+  function leanRangeRow(values, { axis, plus, minus }) {
     const lean = steady(values);
     const [low, high] = [min(lean), max(lean)];
-    const one = (value, side) => `${side}へ 最大で${about(Math.abs(value))}`;
     const parts = [];
-    if (high >= SMALL_ANGLE) parts.push(one(high, plus));
-    if (low <= -SMALL_ANGLE) parts.push(one(low, minus));
-    return parts.join('、') || `ほぼまっすぐのまま（${SMALL_ANGLE}°より小さい）`;
+    if (high >= SMALL_ANGLE) parts.push(`${plus}へ 最大で${about(high)}`);
+    if (low <= -SMALL_ANGLE) parts.push(`${minus}へ 最大で${about(-low)}`);
+    return ['上半身', parts.length ? `上半身が、${parts.join('、')} かたむきました` : straight(axis, 'のままでした')];
   }
 
   function describePhoto(f, height) {
-    const views = { front: f.back ? '後ろから' : '正面から', side: '横から', diagonal: 'ななめから', lying: '寝た姿勢' };
-    const rows = [['写っている向き', views[f.view]]];
+    const views = { front: f.back ? '後ろから' : '正面から', side: '横から', diagonal: 'ななめから', lying: '寝た姿勢で' };
+    const rows = [['写り方', `体が${views[f.view]}写っています`]];
     if (f.view === 'front') {
-      rows.push(tiltRow('肩の高さの左右差', tilt(f, 'shoulder')), tiltRow('骨盤の高さの左右差', tilt(f, 'hip')));
-      rows.push(['体のかたむき', leanText(sideLean(f), '左', '右')]);
+      rows.push(tiltRow('shoulder', tilt(f, 'shoulder')), tiltRow('hip', tilt(f, 'hip')), leanRow(sideLean(f), LEFT_RIGHT));
     }
     if (f.view === 'side') {
-      if (f.forward) rows.push(['体のかたむき', leanText(forwardLean(f), '前', '後ろ')]);
+      if (f.forward) rows.push(leanRow(forwardLean(f), FRONT_BACK));
       if (nearLegSeen(f)) {
-        rows.push([`${SIDE_NAME[f.near]}ひざの曲がり`, about(kneeBend(f))]);
-        if (f.seen('shoulder' + f.near)) rows.push([`${SIDE_NAME[f.near]}の股関節の曲がり`, about(hipBend(f))]);
+        const side = SIDE_NAME[f.near];
+        if (f.seen('shoulder' + f.near)) rows.push(['股関節', `${side}の股関節が、${about(hipBend(f))} 曲がっています（立ってまっすぐが0°）`]);
+        rows.push(['ひざ', `${side}ひざが、${about(kneeBend(f))} 曲がっています（まっすぐが0°）`]);
       }
     }
     // 重心の位置は、立っていて両足が見えるときだけ言える
@@ -205,10 +230,10 @@ const Analysis = (() => {
     const direction = f.view === 'front' ? f.leftward : f.view === 'side' ? f.forward : 0;
     if (direction && f.com && f.legs.length === 2 && (feet.y - f.hip.y) / f.trunk > STANDING_LEGS) {
       const percent = (f.com.x - feet.x) * direction / f.bodyPx * 100;
-      const [base, plus, minus] = f.view === 'front' ? ['両足のまん中', '左', '右'] : ['両足のくるぶし', '前', '後ろ'];
-      rows.push(['重心の目安の位置', Math.abs(percent) < SMALL_MOVE
-        ? `${base}の、ほぼ真上（ずれは${smallMoveText(height)}より小さい）`
-        : `${base}より${percent > 0 ? plus : minus}へ ${lengthText(Math.abs(percent), height)}`]);
+      const [base, { plus, minus }] = f.view === 'front' ? ['両足のまん中', LEFT_RIGHT] : ['両足のくるぶし', FRONT_BACK];
+      rows.push(['重心', Math.abs(percent) < SMALL_MOVE
+        ? `体の重心は、${base}の ほぼ真上にあります（目安。ずれは${smallMoveText(height)}より小さい）`
+        : `体の重心が、${base}より ${percent > 0 ? plus : minus}へ ${lengthText(Math.abs(percent), height)} ずれています（目安）`]);
     }
     const notes = [];
     if (f.view === 'diagonal') notes.push('ななめから写っているので、角度は出していません。正面か真横から撮ると出せます。');
@@ -261,22 +286,78 @@ const Analysis = (() => {
     return { stands, midway: !standing && up[up.length - 1] - seat > MIDWAY_RISE };
   }
 
-  function standRows(frames) {
-    const { stands, midway } = countStands(frames);
+  /**
+   * ジャンプを探す。両足のいちばん低い所が、跳ぶ前と着いた後の床の高さから、どれだけ上がったかを見る。
+   * 片足だけ上げた・台に上がった・カメラがゆれた・歩いて遠ざかった、とは区別する
+   */
+  function findJumps(frames, height) {
+    const points = frames.filter(f => f.sole !== null && f.view !== 'lying');
+    const near = (t, reach) => points.filter(p => Math.abs(p.t - t) <= reach);
+    const rise = points.map(p => {
+      const around = near(p.t, FLOOR_REACH);
+      const before = max(around.filter(q => q.t <= p.t).map(q => q.sole));
+      const after = max(around.filter(q => q.t >= p.t).map(q => q.sole));
+      return (Math.min(before, after) - p.sole) / p.bodyPx * 100;
+    });
+
+    const jumps = [];
+    for (let i = 0; i < points.length; i++) {
+      if (rise[i] <= OFF_FLOOR) continue;
+      const first = i;
+      while (i + 1 < points.length && rise[i + 1] > OFF_FLOOR) i++;
+      const air = points.slice(first, i + 1);
+      const onFloor = points.filter((_, n) => rise[n] <= OFF_FLOOR);
+      const before = onFloor.filter(p => p.t < air[0].t && p.t >= air[0].t - FLOOR_REACH);
+      const after = onFloor.filter(p => p.t > points[i].t && p.t <= points[i].t + FLOOR_REACH);
+      if (!before.length || !after.length) continue;
+
+      const from = before[before.length - 1];
+      const to = after[0];
+      const floor = [median(before.map(p => p.sole)), median(after.map(p => p.sole))];
+      const body = median(near(air[0].t, 2).map(p => p.bodyPx));
+      const floorAt = t => floor[0] + (floor[1] - floor[0]) * (t - from.t) / (to.t - from.t);
+      const lifted = max(air.map(p => floorAt(p.t) - p.sole));
+      const percent = lifted / body * 100;
+      if (percent < JUMP_MIN) continue;
+
+      // 足だけを持ち上げたのなら、肩は上がらない
+      const shoulder = (from.shoulder.y + to.shoulder.y) / 2 - min(air.map(p => p.shoulder.y));
+      if (shoulder < 0.4 * lifted) continue;
+      // その高さを跳ぶのにかかる秒数と、大きくちがうもの（カメラのゆれなど）は数えない
+      const needed = 2 * Math.sqrt(2 * percent / 100 * (height || 160) / GRAVITY);
+      if (points[i].t - air[0].t > 1.5 * needed + 0.1 || to.t - from.t < 0.5 * needed) continue;
+      jumps.push({ from: from.t, to: to.t, percent });
+    }
+    return jumps;
+  }
+
+  function jumpRows(jumps, height) {
+    if (!jumps.length) return [];
+    return [
+      ['ジャンプ', `${jumps.length}回、跳びました`],
+      ['ジャンプ', `足が床から離れた高さは、${eachTime(jumps.map(j => lengthText(j.percent, height)))} でした`],
+    ];
+  }
+
+  function standRows(frames, jumps) {
+    const counted = countStands(frames);
+    // 跳ぶ前と着いた後の、かがんで伸びる動きは、立ち上がりに入れない
+    const stands = counted.stands.filter(s => !jumps.some(j => s.start < j.to + 1 && s.stood > j.from - 0.5));
+    const midway = counted.midway && !jumps.length;
     if (!stands.length) return [];
-    const rows = [['立ち上がった回数', `${stands.length}回${midway ? '（このほか、途中まで上がった所で終わり）' : ''}`]];
+    const rows = [['立ち座り', `${stands.length}回、立ち上がりました${midway ? '。このほか、途中まで上がった所で終わっています' : ''}`]];
     const last = stands[stands.length - 1];
     if (stands.length > 1 && last.sat !== null) {
-      rows.push(['腰が上がり始めてから、最後に座るまで', seconds(last.sat - stands[0].start)]);
+      rows.push(['立ち座り', `腰が上がり始めてから最後に座るまで、${seconds(last.sat - stands[0].start)} かかりました`]);
     }
-    const whole = stands.filter(s => s.sat !== null).map(s => (s.sat - s.start).toFixed(1));
-    if (whole.length) rows.push(['立って座るまで（1回ずつ）', `${whole.join(' ／ ')}秒`]);
-    if (stands.length === 1) rows.push(['腰が上がり始めてから、立ちきるまで', seconds(stands[0].stood - stands[0].start)]);
+    if (stands.length === 1) rows.push(['立ち座り', `腰が上がり始めてから立ちきるまで、${seconds(last.stood - last.start)} かかりました`]);
+    const whole = stands.filter(s => s.sat !== null).map(s => seconds(s.sat - s.start));
+    if (whole.length) rows.push(['立ち座り', `立って座るまでの時間は、${eachTime(whole)} でした`]);
     return rows;
   }
 
   /** 重心の動きを、床についている足を基準に見る。カメラが動いても、足との差は変わらない */
-  function moveRows(frames, height) {
+  function moveRows(frames, height, jumped) {
     const usable = frames.filter(f => f.com && f.legs.length === 2);
     if (usable.length < SAMPLES_PER_SEC) return [];
     const body = steady(usable.map(f => f.bodyPx), 5);
@@ -290,40 +371,54 @@ const Analysis = (() => {
     else if (max(steady(gapY)) < -3) foot = f => f.at.ankleR;
 
     const rows = [];
-    const text = percent => percent < SMALL_MOVE ? `ほとんど動いていない（${smallMoveText(height)}より小さい）` : lengthText(percent, height);
+    const row = (way, percent) => ['重心', percent < SMALL_MOVE
+      ? `体の重心は、${way}にほとんど動きませんでした（目安。${smallMoveText(height)}より小さい）`
+      : `体の重心が、${way}に ${lengthText(percent, height)} の幅で動きました（目安）`];
     if (foot) {
       const across = range(usable.map((f, i) => (f.com.x - foot(f).x) / body[i] * 100));
-      rows.push([usable[0].view === 'front' ? '重心の目安の、左右の動き' : '重心の目安の、前後の動き', text(across)]);
+      rows.push(row(usable[0].view === 'front' ? '左右' : '前後', across));
     }
+    if (jumped) return rows; // 足を基準にした上下の動きは、跳んだ高さとまちがえやすい
     const ground = f => foot ? foot(f).y : Math.max(f.at.ankleL.y, f.at.ankleR.y);
-    rows.push(['重心の目安の、上下の動き', text(range(usable.map((f, i) => (ground(f) - f.com.y) / body[i] * 100)))]);
+    rows.push(row('上下', range(usable.map((f, i) => (ground(f) - f.com.y) / body[i] * 100))));
     return rows;
   }
 
-  function viewRows(view, frames, height) {
+  function viewRows(view, frames, height, jumped) {
     const rows = [];
     if (view === 'front') {
-      rows.push(tiltRow('肩の高さの左右差（まん中の値）', median(frames.map(f => tilt(f, 'shoulder')))));
-      rows.push(tiltRow('骨盤の高さの左右差（まん中の値）', median(frames.map(f => tilt(f, 'hip')))));
-      rows.push(['体のかたむき', leanRangeText(frames.map(sideLean), '左', '右')]);
+      ['shoulder', 'hip'].forEach(part => rows.push(tiltRow(part, median(frames.map(f => tilt(f, part))), true)));
+      rows.push(leanRangeRow(frames.map(sideLean), LEFT_RIGHT));
     } else {
       const facing = frames.filter(f => f.forward);
-      if (facing.length >= 3) rows.push(['体のかたむき', leanRangeText(facing.map(forwardLean), '前', '後ろ')]);
+      if (facing.length >= 3) rows.push(leanRangeRow(facing.map(forwardLean), FRONT_BACK));
       ['L', 'R'].forEach(side => {
         const legs = frames.filter(f => f.near === side && nearLegSeen(f));
         if (legs.length < 3) return;
-        const knee = steady(legs.map(kneeBend));
-        const hip = steady(legs.map(hipBend));
-        rows.push([`${SIDE_NAME[side]}ひざの曲がり`, `いちばん伸びた時 ${about(min(knee))}、いちばん曲がった時 ${about(max(knee))}`]);
-        rows.push([`${SIDE_NAME[side]}の股関節の曲がり`, `いちばん伸びた時 ${about(min(hip))}、いちばん曲がった時 ${about(max(hip))}`]);
+        const bends = values => {
+          const s = steady(values);
+          return `いちばん伸びた時で ${about(min(s))}、いちばん曲がった時で ${about(max(s))} 曲がっていました`;
+        };
+        rows.push(['股関節', `${SIDE_NAME[side]}の股関節は、${bends(legs.map(hipBend))}（立ってまっすぐが0°）`]);
+        rows.push(['ひざ', `${SIDE_NAME[side]}ひざは、${bends(legs.map(kneeBend))}（まっすぐが0°）`]);
       });
     }
-    return rows.concat(moveRows(frames, height));
+    return rows.concat(moveRows(frames, height, jumped));
+  }
+
+  /** ほとんどずっと同じ向きなら、写り方として1行。向きが変わったら、その間だけのことだと分かる見出しにする */
+  function viewTitle(view, frames, all) {
+    const back = frames.filter(f => f.back).length / frames.length;
+    const from = view === 'side' ? '横' : back > 0.9 ? '後ろ' : back < 0.1 ? '正面' : '正面と後ろ';
+    return frames.length >= 0.9 * all.length ? ['写り方', `体が${from}から写っています`]
+      : [`${from}から写っていた 約${seconds(frames.length / SAMPLES_PER_SEC)}の間`];
   }
 
   function describeVideo(data, range, height) {
     const [from, to] = range || [0, data.duration];
-    const rows = [['時間', `${seconds(to - from)}${range ? `（${seconds(from)}の所から ${seconds(to)}の所まで）` : ''}`]];
+    const rows = [['計った所', range
+      ? `動画の ${seconds(from)}の所から ${seconds(to)}の所まで、${seconds(to - from)}間です`
+      : `動画の全部、${seconds(to - from)}間です`]];
     const notes = [];
     if (!data.samples) return { rows, notes };
 
@@ -336,18 +431,19 @@ const Analysis = (() => {
     if (frames.length < inside.length * 0.9) {
       notes.push(`体を読み取れたのは、${seconds(to - from)}のうち約${seconds((to - from) * frames.length / inside.length)}です。`);
     }
-    rows.push(...standRows(frames));
+    const jumps = findJumps(frames, height);
+    rows.unshift(...jumpRows(jumps, height), ...standRows(frames, jumps)); // 何をしたかを、いちばん上に
 
-    const shown = [['front', '正面か後ろを向いている間'], ['side', '横を向いている間']]
-      .map(([view, title]) => ({ view, title, frames: frames.filter(f => f.view === view) }))
+    const shown = ['front', 'side']
+      .map(view => ({ view, frames: frames.filter(f => f.view === view) }))
       .filter(g => g.frames.length >= SAMPLES_PER_SEC && g.frames.length >= frames.length * 0.2);
-    shown.forEach(g => rows.push([g.title, `約${seconds(g.frames.length / SAMPLES_PER_SEC)}`], ...viewRows(g.view, g.frames, height)));
+    shown.forEach(g => rows.push(viewTitle(g.view, g.frames, frames), ...viewRows(g.view, g.frames, height, jumps.length > 0)));
     if (!shown.length) notes.push('正面や真横を向いている時間が短いので、角度は出していません。');
     return { rows, notes };
   }
 
   /**
-   * 点の位置から文を作る。1行に1つ「項目：中身」。
+   * 点の位置から文を作る。1行に1つ「体の所：文」。向きが変わる動画では、【 】の見出しで分ける。
    * @param data   measure の結果。体を調べていない動画は samples なし（時間だけを言う）
    * @param range  動画で計る範囲 [始め, 終わり]（秒）。無ければ全部
    * @param height 身長（cm）。無ければ、長さは身長の何%かで言う
@@ -361,7 +457,7 @@ const Analysis = (() => {
       result = frame ? describePhoto(frame, height)
         : { rows: [], notes: ['体を読み取れなかったので、数字は出していません。頭から足先まで、1人だけを写すと出せます。'] };
     }
-    const lines = result.rows.map(([label, value]) => `${label}：${value}`);
+    const lines = result.rows.map(([label, value]) => value ? `${label}：${value}` : `【${label}】`);
     return [...lines, ...result.notes.map(n => `※ ${n}`)].join('\n');
   }
 
@@ -407,7 +503,7 @@ const Analysis = (() => {
     joined(CENTER_COLOR, 'hipL', 'hipR');
     Object.entries(SIDE_COLOR).forEach(([s, color]) => {
       joined(color, 'shoulder' + s, 'elbow' + s, 'wrist' + s);
-      joined(color, 'hip' + s, 'knee' + s, 'ankle' + s);
+      joined(color, 'hip' + s, 'knee' + s, 'ankle' + s, 'heel' + s, 'toe' + s);
     });
     ctx.lineCap = 'round';
     bones.forEach(([, path]) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 1.9; ctx.stroke(path); });

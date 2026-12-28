@@ -9,7 +9,7 @@
 :root {
   --primary: #2563eb;
   --primary-light: #dbeafe;
-  --accent: #059669;
+  --accent: #047857;
   --danger: #dc2626;
   --gray-50: #f9fafb;
   --gray-100: #f3f4f6;
@@ -101,6 +101,7 @@ body {
 .home-step .icon { font-size: 1.7rem; line-height: 1; }
 .home-step small { display: block; margin-top: 2px; font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
 .home-step.analyze { background: #0f766e; border-color: #0f766e; }
+.home-user > span:first-child { filter: brightness(0) invert(1); }
 .home-account { align-self: center; min-height: 44px; padding: 8px 20px; border: none; background: none; color: #fff; font-size: 0.88rem; font-weight: 600; opacity: 0.85; text-decoration: underline; cursor: pointer; }
 .home-tile:active, .home-step:active, .home-user:active { transform: scale(0.98); }
 .pending-bar {
@@ -129,14 +130,19 @@ body {
   min-height: 56px;
 }
 .back-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  padding: 4px 8px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--gray-100);
   color: var(--gray-800);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.screen-title { font-size: 1.1rem; font-weight: 700; }
+.screen-title { min-width: 0; font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
 
 /* ===== CAPTURE SCREEN ===== */
 #captureScreen { background: #000; position: relative; }
@@ -153,7 +159,7 @@ body {
   background: rgba(0,0,0,0.5);
   backdrop-filter: blur(8px);
 }
-.capture-header .back-btn { color: #fff; }
+.capture-header .back-btn { color: #fff; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); }
 .capture-header .screen-title { color: #fff; font-size: 1.1rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 .capture-header .screen-title small { display: block; font-size: 0.75rem; font-weight: 600; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .capture-status {
@@ -315,7 +321,7 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
-.result-taken { padding: 10px 16px 0; background: #fff; text-align: center; font-size: 0.9rem; font-weight: 600; }
+.result-taken { padding: 10px 16px 14px; background: #fff; text-align: center; font-size: 0.9rem; font-weight: 600; }
 .result-taken input { margin-left: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; }
 .result-actions {
   display: flex;
@@ -337,6 +343,8 @@ body {
 .result-btn:active { transform: scale(0.97); }
 .result-btn.save { background: var(--primary); color: #fff; }
 .result-btn.retake { background: var(--gray-100); color: var(--gray-800); }
+.result-copy { min-height: 44px; padding: 0 16px 14px; border: none; background: #fff; color: var(--gray-600); font-size: 0.88rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.result-copy[hidden] { display: none; }
 
 /* ===== HISTORY SCREEN ===== */
 #historyScreen, #workScreen, #compareScreen { background: var(--gray-50); color: var(--gray-800); }
@@ -451,12 +459,14 @@ body {
 .compare-bar button:disabled { background: var(--gray-200); color: var(--gray-600); }
 
 /* ===== COMPARE SCREEN ===== */
-.compare-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; overflow-y: auto; align-items: start; }
+.compare-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; overflow-y: auto; align-content: start; }
 .compare-cell { min-width: 0; background: #fff; border: 1px solid var(--gray-200); border-radius: 12px; padding: 10px; }
+.compare-part { grid-column: 1 / -1; margin-top: 8px; padding: 0 4px; font-size: 0.95rem; font-weight: 700; color: #0f766e; }
+.compare-cell .fact-text { font-size: 0.88rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.compare-cell .fact-text + .fact-text { margin-top: 6px; }
 .compare-label { font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
 .compare-media { display: flex; align-items: center; justify-content: center; min-height: 160px; background: #111; color: #fff; border-radius: 8px; overflow: hidden; font-size: 0.85rem; }
 .compare-media img, .compare-media video { max-width: 100%; max-height: 50vh; }
-.compare-comment { font-size: 0.88rem; line-height: 1.6; margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* ===== 分析とコメントの画面 ===== */
 .again-btn { margin-left: auto; flex-shrink: 0; min-height: 44px; padding: 8px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
@@ -466,7 +476,21 @@ body {
 #pointsCover { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .work-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .work-tools:empty { display: none; }
-.work-tools .report-hint { flex-basis: 100%; margin-top: 0; }
+.work-tools.for-video { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.player { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.player button { flex-shrink: 0; width: 96px; }
+.player input { flex: 1; min-width: 0; height: 44px; accent-color: var(--primary); }
+.player span { flex-shrink: 0; min-width: 84px; text-align: right; font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.line-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82rem; color: var(--gray-600); }
+.line-legend[hidden] { display: none; }
+.line-legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 50%; background: var(--dot); }
+.range-panel { padding: 14px; border: 1px solid var(--primary); border-radius: 12px; background: #fff; line-height: 1.6; }
+.range-panel h3 { font-size: 1rem; }
+.range-panel .report-hint { margin: 4px 0 0; }
+.range-panel ol { list-style: none; }
+.range-panel li { margin-top: 12px; font-size: 0.92rem; }
+.range-panel li .soft-btn { display: block; width: 100%; margin-top: 6px; border-color: var(--primary); color: var(--primary); font-size: 0.95rem; }
+.range-now { margin: 14px 0 8px; font-size: 0.92rem; font-weight: 700; }
 .work-tools button:not(.color-btn), .soft-btn, .comment-row button {
   min-height: 44px;
   padding: 8px 14px;
@@ -486,12 +510,21 @@ body {
 .main-btn:disabled { background: var(--gray-200); color: var(--gray-600); }
 .remove-btn { display: block; border: none; background: none; color: var(--danger); font-size: 0.88rem; font-weight: 600; padding: 12px; cursor: pointer; }
 #workAnalysis progress { width: 100%; height: 14px; margin: 10px 0; accent-color: #0f766e; }
-.analysis-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; font-size: 0.9rem; font-weight: 600; }
-.analysis-tools input { width: 72px; min-height: 44px; padding: 8px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; text-align: right; }
-.fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 8px 0; border-top: 1px solid var(--gray-200); line-height: 1.5; font-size: 0.92rem; }
-.fact:first-child { border-top: none; }
-.fact span { color: var(--gray-600); }
-.fact strong { overflow-wrap: anywhere; }
+.height-row { margin-bottom: 8px; font-size: 0.92rem; font-weight: 600; line-height: 1.6; }
+.height-row p { margin-top: 4px; font-size: 0.85rem; color: #78350f; }
+.height-row input { width: 72px; min-height: 44px; padding: 8px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 1rem; text-align: right; }
+.fact { display: grid; grid-template-columns: 4.2em 1fr; gap: 0 10px; padding: 10px 0; border-top: 1px solid var(--gray-200); line-height: 1.7; font-size: 0.95rem; }
+.fact:first-child, .fact-group + .fact { border-top: none; }
+.fact dt { font-weight: 700; color: #0f766e; }
+.fact dd { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.fact dd + dd { margin-top: 4px; }
+.fact-text strong { font-weight: 800; }
+.fact-text small { font-size: 0.82rem; color: var(--gray-600); }
+.fact-group { margin-top: 12px; padding: 6px 10px; border-radius: 8px; background: var(--gray-100); font-size: 0.88rem; font-weight: 700; }
+.how { margin-top: 14px; border-top: 1px solid var(--gray-200); font-size: 0.9rem; line-height: 1.7; }
+.how summary { min-height: 44px; padding: 10px 0; font-weight: 700; color: var(--primary); cursor: pointer; }
+.how dt { font-weight: 700; margin-top: 10px; }
+.how dd { color: var(--gray-600); }
 .fact-note { font-size: 0.85rem; line-height: 1.6; color: #78350f; background: #fef3c7; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
 #workComment { width: 100%; min-height: 96px; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: 10px; font: inherit; font-size: 1rem; line-height: 1.6; resize: vertical; }
 .comment-row { padding: 10px 0; border-bottom: 1px solid var(--gray-200); margin-bottom: 10px; }
@@ -880,7 +913,7 @@ body {
 <!-- ===== CAPTURE SCREEN ===== -->
 <div id="captureScreen" class="screen">
   <div class="capture-header">
-    <button class="back-btn" onclick="stopCapture()">←</button>
+    <button class="back-btn" onclick="stopCapture()">← 戻る</button>
     <div class="screen-title" id="captureTitle">撮影</div>
     <div class="capture-status" id="captureStatus">準備中...</div>
   </div>
@@ -917,7 +950,7 @@ body {
 <!-- ===== RESULT SCREEN ===== -->
 <div id="resultScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="leaveResult()" aria-label="戻る">←</button>
+    <button class="back-btn" onclick="leaveResult()">← 戻る</button>
     <div class="screen-title">保存する前の確認</div>
   </div>
   <div class="result-preview" id="resultPreview"></div>
@@ -925,15 +958,15 @@ body {
   <div class="result-taken" id="resultTaken"><label>撮った日時<input type="datetime-local" id="resultTakenInput"></label></div>
   <div class="result-actions">
     <button class="result-btn retake" id="retakeBtn" onclick="leaveResult()"></button>
-    <button class="result-btn retake" onclick="downloadResult()">端末に書き出す</button>
     <button class="result-btn save" id="saveResultBtn" onclick="saveResult()">保存する</button>
   </div>
+  <button class="result-copy" id="resultCopy" onclick="downloadResult()">端末の中にも、写しを残す</button>
 </div>
 
 <!-- ===== 記録の一覧（分析する・記録を見る） ===== -->
 <div id="historyScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="showScreen('homeScreen')" aria-label="戻る">←</button>
+    <button class="back-btn" onclick="showScreen('homeScreen')">← 戻る</button>
     <div class="screen-title" id="historyTitle"></div>
   </div>
   <div class="history-list" id="historyList"></div>
@@ -945,7 +978,7 @@ body {
 <!-- ===== 2つを並べて比べる ===== -->
 <div id="compareScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="showScreen('historyScreen')" aria-label="戻る">←</button>
+    <button class="back-btn" onclick="showScreen('historyScreen')">← 戻る</button>
     <div class="screen-title">並べて比べる</div>
   </div>
   <div class="compare-grid" id="compareGrid"></div>
@@ -954,14 +987,46 @@ body {
 <!-- ===== 分析とコメント（1つの写真・動画） ===== -->
 <div id="workScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="closeWork()" aria-label="戻る">←</button>
+    <button class="back-btn" onclick="closeWork()">← 戻る</button>
     <div class="screen-title" id="workTitle"></div>
     <button class="again-btn" id="workAgain" onclick="takeAnother()">続けて撮る</button>
   </div>
   <div class="report-body" id="workBody">
     <div class="work-media" id="workMedia"></div>
+    <div class="line-legend" id="lineLegend" hidden>
+      <span style="--dot:#2563eb">本人の左</span><span style="--dot:#dc2626">本人の右</span><span style="--dot:#facc15">重心（目安）</span>
+    </div>
     <div class="work-tools" id="workTools"></div>
-    <div class="report-section" id="workAnalysis"></div>
+    <div class="range-panel" id="rangePanel" hidden>
+      <h3>動画の一部だけを計る</h3>
+      <p class="report-hint">立ち座りの間だけ、歩いている間だけ、のように計れます。</p>
+      <ol>
+        <li>① 計り始めたい所で、上の動画を止めます<button class="soft-btn" id="rangeFrom" onclick="markRange(0)"></button></li>
+        <li>② 計り終わりたい所で、上の動画を止めます<button class="soft-btn" id="rangeTo" onclick="markRange(1)"></button></li>
+      </ol>
+      <p class="range-now" id="rangeText"></p>
+      <button class="soft-btn" id="rangeReset" onclick="resetRange()">動画の全部に戻す</button>
+    </div>
+    <div class="report-section">
+      <div id="workAnalysis"></div>
+      <details class="how" id="workHow" hidden>
+        <summary>数字の出し方</summary>
+        <dl>
+          <dt>体の線</dt>
+          <dd>写真や動画から、肩・ひじ・手首・腰・ひざ・足首・足先の場所を読んで、線でつないでいます。線が体からずれて見えるときは、数字も合っていません。</dd>
+          <dt>角度（°）</dt>
+          <dd>その線のかたむきと、曲がりです。2°ほどずれることがあります。動画の肩と骨盤は、動画の中のまん中の値です。</dd>
+          <dt>長さ（cm）</dt>
+          <dd>1割ほどずれることがあります。入れてもらった身長を、ものさしにしています。たとえば、身長160cmの方が画面の中で800の長さに写っていて、足が100上がったなら、160×100÷800＝20cmです。身長を入れないと、「身長の約12%」のように出ます。</dd>
+          <dt>重心（目安）</dt>
+          <dd>頭・胴・腕・脚の重さの平均的な割合と、線の場所から計算した、体の重さの中心です。はかりで計ったものではありません。</dd>
+          <dt>ジャンプの高さ</dt>
+          <dd>両足のうち低いほうの足が、床からどれだけ上がったかを、いちばん高い時で見ています。床の高さは、跳ぶ前と着いた後の足の場所から決めています。端末を動かさずに、頭から足先まで入れて撮ってください。身長の3%（約5cm）より低いジャンプは、出しません。</dd>
+          <dt>ずれやすいとき</dt>
+          <dd>近くから見下ろして撮ったとき、ななめから撮ったとき、だぶだぶの服のとき、手前や奥に動いたときです。端末を腰の高さでまっすぐ立て、少し離れて撮ると、ずれが小さくなります。</dd>
+        </dl>
+      </details>
+    </div>
     <div class="report-section">
       <h3>💬 セラピストのコメント</h3>
       <div id="workComments"></div>
@@ -975,7 +1040,7 @@ body {
 <!-- ===== 共有する ===== -->
 <div id="shareScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+    <button class="back-btn" onclick="showScreen('homeScreen')">← 戻る</button>
     <div class="screen-title">共有する</div>
   </div>
   <div class="report-body" id="shareBody"></div>
@@ -984,7 +1049,7 @@ body {
 <!-- ===== 共有された方の記録（見るだけ） ===== -->
 <div id="sharedScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="openShare()">←</button>
+    <button class="back-btn" onclick="openShare()">← 戻る</button>
     <div class="screen-title" id="sharedTitle"></div>
   </div>
   <div class="report-body" id="sharedBody"></div>
@@ -993,7 +1058,7 @@ body {
 <!-- ===== REPORT SETTINGS SCREEN ===== -->
 <div id="reportScreen" class="screen">
   <div class="screen-header">
-    <button class="back-btn" onclick="closeReportSettings()">←</button>
+    <button class="back-btn" onclick="closeReportSettings()">← 戻る</button>
     <div class="screen-title" id="reportTitle"></div>
   </div>
   <div class="report-body" id="reportBody"></div>
@@ -1020,7 +1085,7 @@ body {
       <label>事業所ID</label>
       <div id="accountFacilityId" style="font-size:1rem;font-weight:600;"></div>
     </div>
-    <div class="modal-hint">記録はこの事業所のデータ保存先（Google Drive）に自動保存されます。</div>
+    <div class="modal-hint">記録は、この事業所の保存先に自動で入ります。</div>
     <div class="modal-actions">
       <button class="modal-cancel" onclick="document.getElementById('accountModal').classList.remove('visible')">閉じる</button>
       <button class="modal-save" style="background:var(--danger);" onclick="doLogout()">ログアウト</button>
@@ -1031,17 +1096,16 @@ body {
 <!-- ===== USER SELECT MODAL ===== -->
 <div class="modal-overlay" id="userModal">
   <div class="modal-box">
-    <h3>👤 利用者の選択</h3>
+    <h3>👤 だれの記録ですか</h3>
     <div class="user-list" id="userListBox"></div>
     <div class="user-add-row">
-      <input type="text" id="newUserName" placeholder="新しい利用者名を入力">
+      <input type="text" id="newUserName" placeholder="新しい方のお名前">
       <button id="addUserBtn" onclick="addUserFromModal()">追加</button>
     </div>
     <div class="same-name" id="sameNameBox"></div>
-    <div class="modal-hint">利用者リストは施設の保存先（Google Drive）と自動で同期されます。</div>
+    <div class="modal-hint">お名前を押すと、その方に決まります。足した方は、この事業所のほかの端末にも出ます。</div>
     <div class="modal-actions">
-      <button class="modal-cancel" onclick="closeUserModal()">閉じる</button>
-      <button class="modal-save" onclick="openReportFromUserModal()">👪 評価表</button>
+      <button class="modal-cancel" onclick="closeUserModal()">選ばずに閉じる</button>
     </div>
   </div>
 </div>
@@ -1091,7 +1155,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=2"></script>
+<script src="analysis.js?v=3"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -1404,7 +1468,7 @@ function updateSimpleToolbar() {
   bar.classList.toggle('video', isVideo);
   bar.classList.toggle('on', state.isRecording);
   document.getElementById('simpleKindIcon').textContent = isVideo ? '📷' : '🎥';
-  document.getElementById('simpleKindLabel').textContent = isVideo ? '写真にする' : '動画にする';
+  document.getElementById('simpleKindLabel').textContent = isVideo ? '写真に切替' : '動画に切替';
   document.getElementById('simpleShutterLabel').textContent =
     !isVideo ? '撮る' : state.isRecording ? '止める' : '録画する';
   document.getElementById('simpleKindBtn').disabled = state.isRecording;
@@ -1560,6 +1624,7 @@ function showResult() {
   showResultOwner();
   const imported = !!state.lastResultTaken;
   document.getElementById('retakeBtn').textContent = imported ? 'やめる' : '撮り直す';
+  document.getElementById('resultCopy').hidden = !!imported; // 端末から取り込んだものは、もう端末にある
   document.getElementById('resultTaken').style.display = imported ? '' : 'none';
   if (imported) document.getElementById('resultTakenInput').value = localInputTime(state.lastResultTaken);
   const preview = document.getElementById('resultPreview');
@@ -2274,12 +2339,6 @@ const THUMBNAILS_PER_CALL = 6;
 
 let report = null;
 
-function openReportFromUserModal() {
-  if (!getCurrentUser()) { showToast('利用者を選択してください'); return; }
-  closeUserModal();
-  openReportSettings();
-}
-
 async function openReportSettings() {
   const user = getCurrentUser();
   const body = document.getElementById('reportBody');
@@ -2885,13 +2944,51 @@ async function cloudBlob(request) {
 }
 
 /** 「項目：中身」の行を、見やすい表にする */
-function factsHtml(text) {
-  return `<div class="facts">${text.split('\n').map(line => {
-    if (line.startsWith('※')) return `<p class="fact-note">${escapeHtml(line)}</p>`;
+/** 分析の文を、体の所ごとにまとめる。向きが変わる動画では、見出し（【 】の行）も1つのまとまりになる */
+function factParts(text) {
+  const parts = [];
+  text.split('\n').forEach(line => {
+    if (line.startsWith('※')) { parts.push({ note: line }); return; }
+    if (line.startsWith('【')) { parts.push({ title: line.slice(1, -1) }); return; }
     const cut = line.indexOf('：');
-    return cut < 0 ? `<p>${escapeHtml(line)}</p>`
-      : `<div class="fact"><span>${escapeHtml(line.slice(0, cut))}</span><strong>${escapeHtml(line.slice(cut + 1))}</strong></div>`;
+    const [label, sentence] = cut < 0 ? ['', line] : [line.slice(0, cut), line.slice(cut + 1)];
+    const last = parts[parts.length - 1];
+    if (last && last.sentences && last.label === label) last.sentences.push(sentence);
+    else parts.push({ label, sentences: [sentence] });
+  });
+  return parts;
+}
+
+/** 文の中の数字を目立たせ、かっこの中の説明は小さくする */
+function sentenceHtml(sentence) {
+  return escapeHtml(sentence).split(/(（[^）]*）)/).map(part => part.startsWith('（') ? `<small>${part}</small>`
+    : part.replace(/(身長の)?約?\d[\d.]*(°|cm|%|秒|回(?!目))/g, '<strong>$&</strong>')).join('');
+}
+
+function factsHtml(text) {
+  return `<div class="facts">${factParts(text).map(({ note, title, label, sentences }) => {
+    if (note) return `<p class="fact-note">${escapeHtml(note)}</p>`;
+    if (title) return `<p class="fact-group">${escapeHtml(title)}</p>`;
+    return `<dl class="fact"><dt>${escapeHtml(label)}</dt>${sentences.map(s => `<dd class="fact-text">${sentenceHtml(s)}</dd>`).join('')}</dl>`;
   }).join('')}</div>`;
+}
+
+/** 2つの分析を、体の所ごとに横に並べる */
+function compareFactsHtml(texts) {
+  const labels = [];
+  const sides = texts.map(text => {
+    const side = {};
+    let during = '';
+    factParts(text || '※ まだ分析していません。').forEach(({ note, title, label, sentences }) => {
+      if (title) { during = `<small>${escapeHtml(title)}：</small>`; return; }
+      const key = note ? 'お知らせ' : label;
+      if (!labels.includes(key)) labels.push(key);
+      (side[key] = side[key] || []).push(...(note ? [escapeHtml(note.slice(1).trim())] : sentences.map(s => during + sentenceHtml(s))));
+    });
+    return side;
+  });
+  return labels.map(label => `<div class="compare-part">${escapeHtml(label)}</div>` + sides.map(side =>
+    `<div class="compare-cell">${(side[label] || ['―']).map(s => `<p class="fact-text">${s}</p>`).join('')}</div>`).join('')).join('');
 }
 
 function updateCompareBtn() {
@@ -2904,16 +3001,21 @@ async function openCompare() {
   const chosen = records.items.filter(i => compareSelection.has(i.time)).sort((a, b) => a.time - b.time);
   if (chosen.length !== 2) return;
   const grid = document.getElementById('compareGrid');
-  grid.innerHTML = '';
-  showScreen('compareScreen');
-  await Promise.all(chosen.map(async item => {
+  const cells = chosen.map(item => {
     const cell = document.createElement('div');
     cell.className = 'compare-cell';
-    cell.innerHTML = `<div class="compare-label">${dateText(item.time)}</div><div class="compare-media">読み込んでいます…</div>` +
-      (item.analysis ? factsHtml(item.analysis.text) : '<p class="fact-note">まだ分析していません。</p>') +
-      item.comments.filter(c => c.text).map(c => `<p class="compare-comment">💬 ${escapeHtml(c.text)}</p>`).join('');
-    grid.appendChild(cell);
-    const box = cell.querySelector('.compare-media');
+    cell.innerHTML = `<div class="compare-label">${dateText(item.time)}</div><div class="compare-media">読み込んでいます…</div>`;
+    return { item, box: cell.querySelector('.compare-media'), cell };
+  });
+  grid.replaceChildren(...cells.map(c => c.cell));
+  grid.insertAdjacentHTML('beforeend', compareFactsHtml(chosen.map(item => item.analysis && item.analysis.text)));
+  const comments = chosen.map(item => item.comments.filter(c => c.text));
+  if (comments.some(list => list.length)) {
+    grid.insertAdjacentHTML('beforeend', '<div class="compare-part">セラピストのコメント</div>' + comments.map(list =>
+      `<div class="compare-cell">${list.map(c => `<p class="fact-text">${escapeHtml(c.text)}</p>`).join('') || '―'}</div>`).join(''));
+  }
+  showScreen('compareScreen');
+  await Promise.all(cells.map(async ({ item, box }) => {
     try {
       const url = mediaUrl(await itemBlob(item));
       const media = document.createElement(item.type === 'video' ? 'video' : 'img');
@@ -2944,7 +3046,7 @@ function isAutoAnalysis() {
 async function openWork(item, from = 'list') {
   const current = work = {
     item, user: records.user, from, blob: null, error: '',
-    points: null, showPoints: false, pen: false, strokes: [], editing: null,
+    points: null, showPoints: true, pen: false, rangeOpen: false, strokes: [], editing: null,
     range: (item.analysis && item.analysis.range) || null,
     height: isAnalyzed(item) ? item.analysis.height : savedHeight(records.user) || latestHeight(),
   };
@@ -2954,6 +3056,8 @@ async function openWork(item, from = 'list') {
   document.getElementById('workComment').value = '';
   document.getElementById('workMedia').innerHTML = '<p>読み込んでいます…</p>';
   document.getElementById('workTools').innerHTML = '';
+  document.getElementById('rangePanel').hidden = true;
+  document.getElementById('workHow').open = false;
   showScreen('workScreen');
   document.getElementById('workBody').scrollTop = 0;
   renderAnalysis();
@@ -2973,6 +3077,19 @@ async function openWork(item, from = 'list') {
   if (work !== current) return;
   if (isAutoAnalysis() && !isAnalyzed(item)) startAnalysis(); else renderAnalysis();
   if (item.type === 'video') showWorkVideo(current); else await showWorkPhoto(current);
+  if (isAnalyzed(item) && !current.points) await showSavedLines(current);
+}
+
+/** 前に分析したものは、残した点から体の線を出す。前の言い方で残っている文は、いまの言い方に直す */
+async function showSavedLines(current) {
+  try {
+    await loadPoints(current);
+  } catch (err) {
+    console.error('Points error:', err);
+  }
+  if (!current.points || work !== current || jobOf(current)) return;
+  showLines();
+  if (Analysis.describe(current.points, current) !== current.item.analysis.text) await writeAnalysis(current);
 }
 
 function latestHeight() {
@@ -3048,14 +3165,16 @@ async function showWorkPhoto(current) {
   canvas.height = img.naturalHeight;
   document.getElementById('workMedia').replaceChildren(canvas);
   setupPen(canvas);
+  document.getElementById('workTools').className = 'work-tools';
   document.getElementById('workTools').innerHTML = `
+    <button id="linesBtn" onclick="togglePoints()"></button>
     <button id="penBtn" aria-pressed="false" onclick="togglePen()">✏️ 写真に印を書く</button>
     <span id="penTools" hidden>
       ${PEN_COLORS.map(color => `<button class="color-btn" style="background:${color}" data-color="${color}" onclick="selectPenColor('${color}')" aria-label="印の色"></button>`).join('')}
       <button onclick="undoStroke()">↩ 1つ戻す</button>
     </span>`;
   selectPenColor(penColor);
-  drawWorkPhoto();
+  showLines();
 }
 
 function drawWorkPhoto() {
@@ -3122,14 +3241,15 @@ function undoStroke() {
 
 function showWorkVideo(current) {
   const video = document.createElement('video');
-  Object.assign(video, { controls: true, muted: true, playsInline: true, preload: 'auto' });
+  Object.assign(video, { muted: true, playsInline: true, preload: 'auto' }); // 操作の帯を重ねると足元が隠れるので、下に出す
   video.src = mediaUrl(current.blob);
   video.onerror = () => { if (work === current) document.getElementById('workMedia').innerHTML = '<p>この動画は、この端末では開けませんでした。コメントは書けます。</p>'; };
   video.onloadedmetadata = async () => {
     try {
       const duration = await Analysis.lengthOf(video);
-      if (video.currentTime) video.currentTime = 0;
+      video.currentTime = 0.001; // 動かさないと、最初のこまを出さない端末がある
       current.duration = duration;
+      if (work === current) showPlayer();
     } catch (err) {
       console.error('Duration error:', err);
     }
@@ -3137,30 +3257,76 @@ function showWorkVideo(current) {
   const cover = document.createElement('canvas');
   cover.id = 'pointsCover';
   document.getElementById('workMedia').replaceChildren(video, cover);
+  document.getElementById('workTools').className = 'work-tools for-video';
   document.getElementById('workTools').innerHTML = `
-    <button onclick="stepVideo(-0.1)">◀ 0.1秒</button><button onclick="stepVideo(0.1)">0.1秒 ▶</button>
-    <button onclick="markRange(0)">ここを始めにする</button><button onclick="markRange(1)">ここを終わりにする</button>
-    <button id="rangeReset" onclick="resetRange()">全部にもどす</button>
-    <p class="report-hint" id="rangeText"></p>`;
+    <div class="player">
+      <button id="playBtn" onclick="togglePlay()"></button>
+      <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0" aria-label="動画の見る所" oninput="seekVideo(Number(this.value))">
+      <span id="playTime"></span>
+    </div>
+    <button id="linesBtn" onclick="togglePoints()"></button>
+    <button id="rangeBtn" aria-controls="rangePanel" onclick="toggleRangePanel()"></button>
+    <button onclick="stepVideo(-0.1)">◀ 少し戻す</button><button onclick="stepVideo(0.1)">少し進める ▶</button>`;
+  video.onclick = togglePlay;
+  video.ontimeupdate = video.onseeked = video.onplay = video.onpause = video.onended = () => { if (work === current) { showPlayer(); showRangeButtons(); } };
+  showPlayer();
   showRange();
+  showLines();
+}
+
+function toggleRangePanel() {
+  work.rangeOpen = !work.rangeOpen;
+  if (work.rangeOpen) workVideo().pause();
+  showRange();
+  if (work.rangeOpen) document.getElementById('rangePanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function workVideo() {
   return document.querySelector('#workMedia video');
 }
 
-function stepVideo(sec) {
+function showPlayer() {
   const video = workVideo();
-  video.pause();
-  video.currentTime = Math.max(0, video.currentTime + sec);
+  const total = work.duration || 0;
+  const bar = document.getElementById('seekBar');
+  document.getElementById('playBtn').textContent = video.paused ? '▶ 再生' : '⏸ 止める';
+  bar.max = total.toFixed(1);
+  bar.value = video.currentTime.toFixed(1);
+  document.getElementById('playTime').textContent = `${video.currentTime.toFixed(1)} / ${total.toFixed(1)}秒`;
 }
 
+function togglePlay() {
+  const video = workVideo();
+  if (video.paused) video.play().catch(err => console.error('Play error:', err)); else video.pause();
+}
+
+function seekVideo(sec) {
+  const video = workVideo();
+  video.pause();
+  video.currentTime = Math.max(0, sec);
+}
+
+const stepVideo = sec => seekVideo(workVideo().currentTime + sec);
+
 function showRange() {
-  const { range } = work;
+  const { range, rangeOpen } = work;
+  const btn = document.getElementById('rangeBtn');
+  btn.textContent = `${range ? '計る所を変える' : '一部だけ計る'} ${rangeOpen ? '▲' : '▼'}`;
+  btn.setAttribute('aria-pressed', !!range);
+  btn.setAttribute('aria-expanded', rangeOpen);
+  document.getElementById('rangePanel').hidden = !rangeOpen;
   document.getElementById('rangeReset').style.display = range ? '' : 'none';
   document.getElementById('rangeText').textContent = range
-    ? `計る所：${range[0].toFixed(1)}秒 から ${range[1].toFixed(1)}秒 まで`
-    : '一部だけ計りたいときや、時間を計りたいときは、動画を止めて「始め」と「終わり」を決めます。';
+    ? `計る所：${range[0].toFixed(1)}秒 から ${range[1].toFixed(1)}秒 まで（${(range[1] - range[0]).toFixed(1)}秒間）`
+    : '計る所：いまは、動画の全部';
+  showRangeButtons();
+}
+
+/** 押すとどうなるかが分かるよう、いま動画が止まっている所の秒数をボタンに入れる */
+function showRangeButtons() {
+  const now = (Math.round(workVideo().currentTime * 10) / 10).toFixed(1);
+  document.getElementById('rangeFrom').textContent = `いまの所（${now}秒）から計る`;
+  document.getElementById('rangeTo').textContent = `いまの所（${now}秒）まで計る`;
 }
 
 async function markRange(end) {
@@ -3171,7 +3337,7 @@ async function markRange(end) {
   const range = [...(work.range || [0, total])];
   range[end] = Math.min(total, Math.round(video.currentTime * 10) / 10);
   if (range[1] - range[0] < 0.1) {
-    if (end) { showToast('終わりは、始めより後ろにしてください'); return; }
+    if (end) { showToast(`計り始めは ${range[0].toFixed(1)}秒です。それより後ろで動画を止めてください`); return; }
     range[1] = total; // 前に決めた終わりより後ろを始めにしたときは、終わりを決め直してもらう
   }
   await changeRange(range);
@@ -3216,7 +3382,7 @@ async function startAnalysis() {
     }
   } finally {
     jobs.delete(key);
-    if (target() === work) renderAnalysis();
+    if (target() === work) { renderAnalysis(); showLines(); }
     else if (state.currentScreen === 'historyScreen') refreshRecords();
   }
 }
@@ -3281,7 +3447,8 @@ function renderAnalysis() {
   const { item, error, blob } = work;
   const done = isAnalyzed(item);
   const job = jobOf(work);
-  let html = '<h3>📐 分析</h3>';
+  document.getElementById('workHow').hidden = !done || !!job;
+  let html = '<h3>📐 分析の結果</h3>';
   if (job) {
     html += `<p class="report-hint">測っています… <span id="analysisPercent">${Math.floor(job.progress * 100)}%</span></p>
       <progress id="analysisProgress" max="1" value="${job.progress}"></progress>
@@ -3290,18 +3457,19 @@ function renderAnalysis() {
     box.innerHTML = html;
     return;
   }
-  if (item.analysis && item.analysis.text) html += factsHtml(item.analysis.text);
+  const text = item.analysis ? item.analysis.text : '';
+  if (done && /cm|%/.test(text)) {
+    html += `<div class="height-row"><label>身長 <input type="text" id="workHeight" inputmode="decimal" autocomplete="off" value="${work.height || ''}" onchange="changeHeight()"> cm</label>${work.height ? 'で計算しています' : '<p>身長を入れると、長さがcmで出ます。</p>'}</div>`;
+  }
+  if (text) html += factsHtml(text);
   if (error) html += `<p class="modal-error">${escapeHtml(error)}</p>`;
   if (!done && hasMedia(item)) {
     html += `<button class="main-btn" onclick="startAnalysis()" ${blob ? '' : 'disabled'}>分析する</button>
       <p class="report-hint">測れた数字だけを出します。分析しなくても、下のコメントは書けます。</p>`;
   }
-  const hasNumbers = done && item.analysis.text.split('\n').some(line => !line.startsWith('※'));
-  if (hasNumbers) {
-    html += `<div class="analysis-tools">
-      ${blob ? `<button class="soft-btn" aria-pressed="${work.showPoints}" onclick="togglePoints()">測った所を線で見る</button>` : ''}
-      <label>身長 <input type="text" id="workHeight" inputmode="decimal" autocomplete="off" value="${work.height || ''}" onchange="changeHeight()"> cm</label></div>
-      <p class="report-hint">写真や動画から読んだ、およその数字です。角度は2°ほどずれることがあります。身長を入れると、長さをcmで出します。</p>`;
+  if (done && blob && item.type === 'video' && item.analysis.version < Analysis.VERSION) {
+    html += `<p class="report-hint">前の測り方で分析した動画です。もう一度分析すると、ジャンプの高さと足先の線も出ます。</p>
+      <button class="soft-btn" onclick="startAnalysis()">もう一度分析する</button>`;
   }
   box.innerHTML = html;
 }
@@ -3320,32 +3488,51 @@ async function changeHeight() {
   await rewriteAnalysis(current);
 }
 
-/** 測った点をつないだ人の形と重心の目安を重ねて、読みちがいがないか目で確かめる */
+/** 体の線を出す・消す。読みちがいがないか、目で確かめるためのもの */
 async function togglePoints() {
   const current = work;
-  try {
-    if (!await loadPoints(current)) throw new Error('点の位置がありません');
-  } catch (err) {
-    console.error('Points error:', err);
-    showToast('測った点を読み込めませんでした。電波を確かめてください');
+  if (!isAnalyzed(current.item)) {
+    showToast(jobOf(current) ? 'いま測っています。終わると、体の線が出ます' : '先に、下の「分析する」を押してください');
     return;
   }
-  if (work !== current) return;
+  if (!current.points) {
+    try {
+      if (!await loadPoints(current)) throw new Error('点の位置がありません');
+      current.showPoints = false;
+    } catch (err) {
+      console.error('Points error:', err);
+      showToast('体の線を読み込めませんでした。電波を確かめてください');
+      return;
+    }
+    if (work !== current) return;
+  }
   current.showPoints = !current.showPoints;
-  renderAnalysis();
-  if (current.item.type === 'image') drawWorkPhoto(); else followPoints(current);
+  showLines();
 }
 
+function showLines() {
+  const on = !!(work.showPoints && work.points);
+  const btn = document.getElementById('linesBtn');
+  if (btn) btn.textContent = on ? '体の線を消す' : '体の線を出す';
+  document.getElementById('lineLegend').hidden = !on;
+  if (work.item.type === 'image') drawWorkPhoto(); else followPoints(work);
+}
+
+/** 動画の動きに合わせて、体の線を描き続ける */
 function followPoints(current) {
-  const video = workVideo();
-  const cover = document.getElementById('pointsCover');
-  if (work !== current || !video || !cover) return;
-  const ctx = cover.getContext('2d');
-  cover.width = video.videoWidth;
-  cover.height = video.videoHeight;
-  if (!current.showPoints) return;
-  Analysis.drawPoints(ctx, current.points, video.currentTime, cover.width, cover.height);
-  requestAnimationFrame(() => followPoints(current));
+  if (current.following) return;
+  const draw = () => {
+    const video = workVideo();
+    const cover = document.getElementById('pointsCover');
+    current.following = work === current && !!video && !!cover && current.showPoints && !!current.points;
+    if (work !== current || !cover) return;
+    cover.width = video.videoWidth;
+    cover.height = video.videoHeight;
+    if (!current.following) return;
+    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video.currentTime, cover.width, cover.height);
+    requestAnimationFrame(draw);
+  };
+  draw();
 }
 
 // ----- セラピストのコメント -----
@@ -3441,6 +3628,59 @@ async function sendComment(current, content) {
   if (work === current) renderComments();
   return true;
 }
+
+// ===== 端末の「戻る」 =====
+// スマートフォンの「戻る」（ボタンや、画面の端からのスワイプ）でも、アプリの中を1つ前に戻る。
+// 開いている画面の深さと同じ数だけ、ブラウザの履歴を積んでおく。端末で戻されたら、画面の「戻る」と同じことをする
+const SCREEN_DEPTH = {
+  captureScreen: 1, historyScreen: 1, shareScreen: 1,
+  resultScreen: 2, workScreen: 2, compareScreen: 2, sharedScreen: 2, reportScreen: 2,
+};
+let historyStep = (history.state && history.state.step) || 0; // いまの履歴の位置
+let movingHistory = false;                                    // こちらから動かして、その知らせを待っている間
+
+function screenDepth() {
+  const modal = document.querySelector('.modal-overlay.visible') ? 1 : 0;
+  const afterShooting = state.currentScreen === 'workScreen' && work && work.from === 'camera'; // 戻り先が最初の画面
+  return (afterShooting ? 1 : SCREEN_DEPTH[state.currentScreen] || 0) + modal;
+}
+
+function moveHistory(steps) {
+  movingHistory = true;
+  history.go(steps);
+}
+
+function matchHistory() {
+  if (movingHistory) return;
+  const depth = screenDepth();
+  while (historyStep < depth) history.pushState({ step: ++historyStep }, '');
+  if (historyStep > depth) moveHistory(depth - historyStep);
+}
+
+function pressBack() {
+  (document.querySelector('.modal-overlay.visible .modal-cancel') || document.querySelector('.screen.active .back-btn')).click();
+}
+
+window.addEventListener('popstate', e => {
+  const step = (e.state && e.state.step) || 0;
+  const byUser = !movingHistory;
+  const cameFrom = historyStep;
+  movingHistory = false;
+  historyStep = step;
+  if (byUser) {
+    for (let depth = screenDepth(); depth > step; ) {
+      pressBack();
+      const now = screenDepth();
+      if (now >= depth) break; // 「捨てて戻りますか」に「いいえ」と答えた
+      depth = now;
+    }
+    if (screenDepth() > step && screenDepth() <= cameFrom) { moveHistory(screenDepth() - step); return; }
+  }
+  matchHistory();
+});
+
+const screenWatcher = new MutationObserver(matchHistory);
+document.querySelectorAll('.screen, .modal-overlay').forEach(el => screenWatcher.observe(el, { attributes: true, attributeFilter: ['class'] }));
 
 // ===== INIT =====
 // パスワード欄でEnterキー → ログイン
