@@ -473,6 +473,10 @@ body {
 .work-media { position: relative; display: flex; align-items: center; justify-content: center; min-height: 160px; background: #111; color: #fff; border-radius: 12px; overflow: hidden; }
 .work-media p { padding: 24px; font-size: 0.92rem; line-height: 1.6; }
 .work-media video, .work-media canvas { display: block; max-width: 100%; max-height: 50vh; }
+/* 一部だけ計るとき。つまみを動かしながら見えるよう、動画を小さくして上に残す */
+.trimming .work-media { position: sticky; top: -16px; z-index: 2; }
+.trimming .work-media video, .trimming .work-media canvas { max-height: 34vh; }
+.trimming .line-legend { display: none; }
 #pointsCover { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .work-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .work-tools:empty { display: none; }
@@ -487,10 +491,27 @@ body {
 .range-panel { padding: 14px; border: 1px solid var(--primary); border-radius: 12px; background: #fff; line-height: 1.6; }
 .range-panel h3 { font-size: 1rem; }
 .range-panel .report-hint { margin: 4px 0 0; }
-.range-panel ol { list-style: none; }
-.range-panel li { margin-top: 12px; font-size: 0.92rem; }
-.range-panel li .soft-btn { display: block; width: 100%; margin-top: 6px; border-color: var(--primary); color: var(--primary); font-size: 0.95rem; }
-.range-now { margin: 14px 0 8px; font-size: 0.92rem; font-weight: 700; }
+.trim { --from: 0; --to: 1; position: relative; height: 48px; margin-top: 10px; }
+.trim::before, .trim::after { content: ''; position: absolute; top: 18px; height: 12px; border-radius: 6px; background: var(--gray-200); left: 30px; right: 30px; }
+.trim::after { background: var(--primary); left: calc(30px + (100% - 60px) * var(--from)); right: calc(30px + (100% - 60px) * (1 - var(--to))); border-radius: 0; }
+/* 2本のつまみを、始まりは左、終わりは右にずらして置く。近づけても重ならず、どちらもつかめる */
+.trim input { position: absolute; z-index: 1; top: 0; width: calc(100% - 30px); height: 48px; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; }
+.trim-from { left: 0; }
+.trim-to { right: 0; }
+.trim input::-webkit-slider-runnable-track { height: 48px; background: none; }
+.trim input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 48px; border: 3px solid #fff; background: var(--primary); box-shadow: 0 1px 5px rgba(0,0,0,0.35); pointer-events: auto; cursor: ew-resize; }
+.trim input::-moz-range-thumb { box-sizing: border-box; width: 30px; height: 48px; border: 3px solid #fff; background: var(--primary); box-shadow: 0 1px 5px rgba(0,0,0,0.35); pointer-events: auto; cursor: ew-resize; }
+.trim-from::-webkit-slider-thumb { border-radius: 12px 0 0 12px; }
+.trim-to::-webkit-slider-thumb { border-radius: 0 12px 12px 0; }
+.trim-from::-moz-range-thumb { border-radius: 12px 0 0 12px; }
+.trim-to::-moz-range-thumb { border-radius: 0 12px 12px 0; }
+.trim input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 12px; }
+.trim-ends { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; margin-top: 12px; }
+.trim-ends div { display: flex; align-items: center; gap: 8px; }
+.trim-ends span { flex: 1; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.trim-ends button { width: 48px; height: 44px; border: 1px solid var(--gray-200); border-radius: 10px; background: #fff; font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+.trim-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
 .work-tools button:not(.color-btn), .soft-btn, .comment-row button {
   min-height: 44px;
   padding: 8px 14px;
@@ -994,18 +1015,24 @@ body {
   <div class="report-body" id="workBody">
     <div class="work-media" id="workMedia"></div>
     <div class="line-legend" id="lineLegend" hidden>
-      <span style="--dot:#2563eb">本人の左</span><span style="--dot:#dc2626">本人の右</span><span style="--dot:#facc15">重心（目安）</span>
+      <span style="--dot:#2563eb">本人の左</span><span style="--dot:#dc2626">本人の右</span><span style="--dot:#facc15">重心（目安）</span><span style="--dot:#ea580c">足もとの真上</span>
     </div>
     <div class="work-tools" id="workTools"></div>
     <div class="range-panel" id="rangePanel" hidden>
       <h3>動画の一部だけを計る</h3>
-      <p class="report-hint">立ち座りの間だけ、歩いている間だけ、のように計れます。</p>
-      <ol>
-        <li>① 計り始めたい所で、上の動画を止めます<button class="soft-btn" id="rangeFrom" onclick="markRange(0)"></button></li>
-        <li>② 計り終わりたい所で、上の動画を止めます<button class="soft-btn" id="rangeTo" onclick="markRange(1)"></button></li>
-      </ol>
-      <p class="range-now" id="rangeText"></p>
-      <button class="soft-btn" id="rangeReset" onclick="resetRange()">動画の全部に戻す</button>
+      <p class="report-hint">両端のつまみを動かして、計る所の始まりと終わりを決めます。</p>
+      <div class="trim" id="trim">
+        <input type="range" class="trim-from" id="trimFrom" min="0" step="0.1" aria-label="計る所の始まり" oninput="dragTrim(0)" onchange="saveTrim()">
+        <input type="range" class="trim-to" id="trimTo" min="0" step="0.1" aria-label="計る所の終わり" oninput="dragTrim(1)" onchange="saveTrim()">
+      </div>
+      <div class="trim-ends">
+        <div><span>始まり <strong id="trimFromText"></strong></span><button onclick="nudgeTrim(0, -0.1)" aria-label="始まりを0.1秒早く">−</button><button onclick="nudgeTrim(0, 0.1)" aria-label="始まりを0.1秒遅く">＋</button></div>
+        <div><span>終わり <strong id="trimToText"></strong></span><button onclick="nudgeTrim(1, -0.1)" aria-label="終わりを0.1秒早く">−</button><button onclick="nudgeTrim(1, 0.1)" aria-label="終わりを0.1秒遅く">＋</button></div>
+      </div>
+      <div class="trim-tools">
+        <button class="soft-btn" onclick="playTrim()">▶ この間だけ再生</button>
+        <button class="soft-btn" id="rangeReset" onclick="changeRange(null)">動画の全部に戻す</button>
+      </div>
     </div>
     <div class="report-section">
       <div id="workAnalysis"></div>
@@ -1013,15 +1040,25 @@ body {
         <summary>数字の出し方</summary>
         <dl>
           <dt>体の線</dt>
-          <dd>写真や動画から、肩・ひじ・手首・腰・ひざ・足首・足先の場所を読んで、線でつないでいます。線が体からずれて見えるときは、数字も合っていません。</dd>
-          <dt>角度（°）</dt>
-          <dd>その線のかたむきと、曲がりです。2°ほどずれることがあります。動画の肩と骨盤は、動画の中のまん中の値です。</dd>
+          <dd>写真や動画から、耳・目じり・鼻・肩・ひじ・手首・手・腰・ひざ・足首・足先の場所を読んで、線でつないでいます。線が体からずれて見えるときは、数字も合っていません。</dd>
+          <dt>正面・後ろから（前額面）</dt>
+          <dd>左右の同じ所の高さを比べています。肩は肩峰、骨盤は大転子のあたりの高さです。膝の内と外は、股関節と足首を結んだ線から見ています。動画では、動画の中のまん中の値です。</dd>
+          <dt>真横から（矢状面）</dt>
+          <dd>カメラに近い側の、前後のかたむきと関節の角度です。5°きざみで、まっすぐが0°です。顔の上下と手首は、読み方のずれが大きいので、数字は出さず、向きだけを出します。</dd>
+          <dt>ならび</dt>
+          <dd>足もとの真上に引いた線（だいだい色の点線）から、頭・肩・骨盤などが、どれだけずれているかです。立っているときだけ出します。</dd>
+          <dt>「ほぼ」と書くとき</dt>
+          <dd>読み方のずれと見分けられない、小さな差のときです。身長160cmの方で、左右は2cm、前後は4cmより小さいとき。角度は、関節が10°、体幹が5°（正面からは3°）、正面からの頭が5°、顔の上下が15°、手首が20°より小さいときです。</dd>
+          <dt>出していないもの</dt>
+          <dd>体幹の回旋は、真上（水平面）から見ないと分からないので、出していません。胸部と腰部は、背中の骨の場所を読めないので、分けずに体幹としています。</dd>
           <dt>長さ（cm）</dt>
-          <dd>1割ほどずれることがあります。入れてもらった身長を、ものさしにしています。たとえば、身長160cmの方が画面の中で800の長さに写っていて、足が100上がったなら、160×100÷800＝20cmです。身長を入れないと、「身長の約12%」のように出ます。</dd>
+          <dd>入れてもらった身長を、ものさしにしています。たとえば、身長160cmの方が画面の中で800の長さに写っていて、足が100上がったなら、160×100÷800＝20cmです。身長を入れないと、「身長の約12%」のように出ます。</dd>
           <dt>重心（目安）</dt>
           <dd>頭・胴・腕・脚の重さの平均的な割合と、線の場所から計算した、体の重さの中心です。はかりで計ったものではありません。</dd>
           <dt>ジャンプの高さ</dt>
           <dd>両足のうち低いほうの足が、床からどれだけ上がったかを、いちばん高い時で見ています。床の高さは、跳ぶ前と着いた後の足の場所から決めています。端末を動かさずに、頭から足先まで入れて撮ってください。身長の3%（約5cm）より低いジャンプは、出しません。</dd>
+          <dt>どのくらい、ずれるか</dt>
+          <dd>答えの分かっている立体の人の模型を、約200通りの姿勢で写して確かめました。10回のうち9回は、左右の高さのずれが3cm以内、関節の角度のずれが約10°以内（ひじは12°）でした。ジャンプの高さは、1割ほどずれることがあります。</dd>
           <dt>ずれやすいとき</dt>
           <dd>近くから見下ろして撮ったとき、ななめから撮ったとき、だぶだぶの服のとき、手前や奥に動いたときです。端末を腰の高さでまっすぐ立て、少し離れて撮ると、ずれが小さくなります。</dd>
         </dl>
@@ -1155,7 +1192,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=3"></script>
+<script src="analysis.js?v=4"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -3042,6 +3079,9 @@ function isAutoAnalysis() {
   return localStorage.getItem(facilityKey('postureAutoAnalysis')) !== 'off';
 }
 
+/** 前の測り方で分析したものか。測り直すと、いまの数字が全部出る */
+const isOldAnalysis = item => item.analysis.version < Analysis.VERSION;
+
 /** from … どこから開いたか。'list'（一覧）、'camera'（撮ったすぐ後）、'import'（取り込んだすぐ後） */
 async function openWork(item, from = 'list') {
   const current = work = {
@@ -3057,6 +3097,7 @@ async function openWork(item, from = 'list') {
   document.getElementById('workMedia').innerHTML = '<p>読み込んでいます…</p>';
   document.getElementById('workTools').innerHTML = '';
   document.getElementById('rangePanel').hidden = true;
+  document.getElementById('workBody').classList.remove('trimming');
   document.getElementById('workHow').open = false;
   showScreen('workScreen');
   document.getElementById('workBody').scrollTop = 0;
@@ -3075,7 +3116,7 @@ async function openWork(item, from = 'list') {
     return;
   }
   if (work !== current) return;
-  if (isAutoAnalysis() && !isAnalyzed(item)) startAnalysis(); else renderAnalysis();
+  if (isAutoAnalysis() && (!isAnalyzed(item) || isOldAnalysis(item))) startAnalysis(); else renderAnalysis();
   if (item.type === 'video') showWorkVideo(current); else await showWorkPhoto(current);
   if (isAnalyzed(item) && !current.points) await showSavedLines(current);
 }
@@ -3249,7 +3290,7 @@ function showWorkVideo(current) {
       const duration = await Analysis.lengthOf(video);
       video.currentTime = 0.001; // 動かさないと、最初のこまを出さない端末がある
       current.duration = duration;
-      if (work === current) showPlayer();
+      if (work === current) { showPlayer(); showRange(); }
     } catch (err) {
       console.error('Duration error:', err);
     }
@@ -3268,7 +3309,11 @@ function showWorkVideo(current) {
     <button id="rangeBtn" aria-controls="rangePanel" onclick="toggleRangePanel()"></button>
     <button onclick="stepVideo(-0.1)">◀ 少し戻す</button><button onclick="stepVideo(0.1)">少し進める ▶</button>`;
   video.onclick = togglePlay;
-  video.ontimeupdate = video.onseeked = video.onplay = video.onpause = video.onended = () => { if (work === current) { showPlayer(); showRangeButtons(); } };
+  video.ontimeupdate = video.onseeked = video.onplay = video.onpause = video.onended = () => {
+    if (work !== current) return;
+    if (current.stopAt && !video.paused && video.currentTime >= current.stopAt) { video.pause(); current.stopAt = null; }
+    showPlayer();
+  };
   showPlayer();
   showRange();
   showLines();
@@ -3278,7 +3323,7 @@ function toggleRangePanel() {
   work.rangeOpen = !work.rangeOpen;
   if (work.rangeOpen) workVideo().pause();
   showRange();
-  if (work.rangeOpen) document.getElementById('rangePanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (work.rangeOpen) document.getElementById('rangePanel').scrollIntoView({ block: 'end', behavior: 'smooth' });
 }
 
 function workVideo() {
@@ -3297,6 +3342,7 @@ function showPlayer() {
 
 function togglePlay() {
   const video = workVideo();
+  work.stopAt = null;
   if (video.paused) video.play().catch(err => console.error('Play error:', err)); else video.pause();
 }
 
@@ -3304,9 +3350,14 @@ function seekVideo(sec) {
   const video = workVideo();
   video.pause();
   video.currentTime = Math.max(0, sec);
+  showPlayer();
 }
 
 const stepVideo = sec => seekVideo(workVideo().currentTime + sec);
+
+/** いま選んでいる所 [始まり, 終わり]。決めていなければ、動画の全部 */
+const trimOf = current => current.trim || current.range || [0, videoTotal(current)];
+const videoTotal = current => Math.round((current.duration || 0) * 10) / 10;
 
 function showRange() {
   const { range, rangeOpen } = work;
@@ -3315,40 +3366,65 @@ function showRange() {
   btn.setAttribute('aria-pressed', !!range);
   btn.setAttribute('aria-expanded', rangeOpen);
   document.getElementById('rangePanel').hidden = !rangeOpen;
+  document.getElementById('workBody').classList.toggle('trimming', rangeOpen);
   document.getElementById('rangeReset').style.display = range ? '' : 'none';
-  document.getElementById('rangeText').textContent = range
-    ? `計る所：${range[0].toFixed(1)}秒 から ${range[1].toFixed(1)}秒 まで（${(range[1] - range[0]).toFixed(1)}秒間）`
-    : '計る所：いまは、動画の全部';
-  showRangeButtons();
+  const total = videoTotal(work);
+  ['From', 'To'].forEach((end, i) => {
+    const sec = trimOf(work)[i];
+    const bar = document.getElementById(`trim${end}`);
+    bar.disabled = !total;
+    bar.max = total;
+    bar.value = sec;
+    document.getElementById(`trim${end}Text`).textContent = `${sec.toFixed(1)}秒`;
+    document.getElementById('trim').style.setProperty(`--${end.toLowerCase()}`, total ? sec / total : i);
+  });
 }
 
-/** 押すとどうなるかが分かるよう、いま動画が止まっている所の秒数をボタンに入れる */
-function showRangeButtons() {
-  const now = (Math.round(workVideo().currentTime * 10) / 10).toFixed(1);
-  document.getElementById('rangeFrom').textContent = `いまの所（${now}秒）から計る`;
-  document.getElementById('rangeTo').textContent = `いまの所（${now}秒）まで計る`;
-}
+const SHORTEST_TRIM = 0.5; // これより短くは切り取れない（秒）
 
-async function markRange(end) {
-  const video = workVideo();
-  if (!work.duration) { showToast('動画の準備ができるまで少しお待ちください'); return; }
-  video.pause();
-  const total = Math.round(work.duration * 10) / 10;
-  const range = [...(work.range || [0, total])];
-  range[end] = Math.min(total, Math.round(video.currentTime * 10) / 10);
-  if (range[1] - range[0] < 0.1) {
-    if (end) { showToast(`計り始めは ${range[0].toFixed(1)}秒です。それより後ろで動画を止めてください`); return; }
-    range[1] = total; // 前に決めた終わりより後ろを始めにしたときは、終わりを決め直してもらう
-  }
-  await changeRange(range);
-}
-
-const resetRange = () => changeRange(null);
-
-async function changeRange(range) {
-  const current = work;
-  current.range = range;
+/** 始まり（0）か終わり（1）を sec へ動かし、その所の絵を見せる */
+function moveTrim(end, sec) {
+  const total = videoTotal(work);
+  const trim = [...trimOf(work)];
+  trim[end] = end ? Math.min(total, Math.max(trim[0] + SHORTEST_TRIM, sec)) : Math.max(0, Math.min(trim[1] - SHORTEST_TRIM, sec));
+  trim[end] = Math.round(trim[end] * 10) / 10;
+  work.trim = trim;
+  work.stopAt = null;
+  seekVideo(trim[end]);
   showRange();
+}
+
+const dragTrim = end => moveTrim(end, Number(document.getElementById(end ? 'trimTo' : 'trimFrom').value));
+
+let trimTimer = 0;
+function nudgeTrim(end, sec) {
+  if (!work.duration) return;
+  moveTrim(end, trimOf(work)[end] + sec);
+  clearTimeout(trimTimer);
+  const current = work;
+  trimTimer = setTimeout(() => saveTrim(current), 500); // 続けて押している間は、計り直さない
+}
+
+/** つまみを離したら、その間だけで計り直す */
+async function saveTrim(current = work) {
+  clearTimeout(trimTimer);
+  const { trim } = current;
+  if (!trim) return;
+  await changeRange(trim[0] <= 0 && trim[1] >= videoTotal(current) ? null : trim, current);
+}
+
+function playTrim() {
+  const [from, to] = trimOf(work);
+  seekVideo(from);
+  togglePlay();
+  work.stopAt = to;
+}
+
+async function changeRange(range, current = work) {
+  if (!current.duration) return;
+  current.range = range;
+  current.trim = null;
+  if (work === current) showRange();
   if (!range && !isAnalyzed(current.item)) { await writeAnalysis(current, { clear: true }); return; }
   await rewriteAnalysis(current);
 }
@@ -3467,8 +3543,8 @@ function renderAnalysis() {
     html += `<button class="main-btn" onclick="startAnalysis()" ${blob ? '' : 'disabled'}>分析する</button>
       <p class="report-hint">測れた数字だけを出します。分析しなくても、下のコメントは書けます。</p>`;
   }
-  if (done && blob && item.type === 'video' && item.analysis.version < Analysis.VERSION) {
-    html += `<p class="report-hint">前の測り方で分析した動画です。もう一度分析すると、ジャンプの高さと足先の線も出ます。</p>
+  if (done && blob && isOldAnalysis(item)) {
+    html += `<p class="report-hint">前の測り方で分析した${kindName(item)}です。もう一度分析すると、いまの数字が全部出ます。</p>
       <button class="soft-btn" onclick="startAnalysis()">もう一度分析する</button>`;
   }
   box.innerHTML = html;
