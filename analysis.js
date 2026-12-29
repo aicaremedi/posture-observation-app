@@ -9,10 +9,11 @@
  * 良し悪しや病気のことは書かない。向きが合わず確かに言えない数字は、出さない。
  */
 const Analysis = (() => {
-  const VERSION = 4; // 2＝かかとと足先、3＝目じりと手の点、4＝跳んでいる間の細かいこまを足した
+  const VERSION = 5; // 2＝かかとと足先、3＝目じりと手の点、5＝速く動く所の細かいこまを足した
   const SAMPLES_PER_SEC = 10;
-  const FINE_PER_SEC = 30;    // 跳んでいる間だけ、こまを細かく読む
-  const FINE_JUMPS = 10;      // 細かく読むのは、はじめの10回まで（分析に時間がかかりすぎないように）
+  const FINE_PER_SEC = 30;    // 跳んでいる間と、速く動く所は、こまを細かく読む
+  const FINE_MOST = 400;      // 細かく読むこまの数の上限（分析に時間がかかりすぎないように、速い所から順に）
+  const QUICK = 1.5;          // 前後のこまを直線でつなぐと、身長の1.5%より大きくずれる所を、速い所とみなす
   const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 
   // 残す点（名前と、骨格の部品での番号）。L・R は、映っている本人の左・右。
@@ -634,11 +635,12 @@ const Analysis = (() => {
     return [`${from}から写っていた 約${seconds(frames.length / SAMPLES_PER_SEC)}の間`];
   }
 
-  /** 0.1秒ごとのこまに、跳んでいる間の細かいこまを足して、時間の順に並べる */
+  /** 0.1秒ごとのこまに、細かく読んだこまを足して、時間の順に並べる。同じ時刻のものは、細かく読んだほうを使う */
   function withFine(data, inside) {
     if (!data.fine || !inside.length) return inside;
     const [from, to] = [inside[0].t, inside[inside.length - 1].t];
-    return inside.concat(data.fine.filter(s => s.t > from && s.t < to)).sort((a, b) => a.t - b.t);
+    const fine = data.fine.filter(s => s.t >= from && s.t <= to);
+    return inside.filter(s => !fine.some(f => Math.abs(f.t - s.t) < 0.01)).concat(fine).sort((a, b) => a.t - b.t);
   }
 
   function describeVideo(data, range, height) {
@@ -901,21 +903,40 @@ const Analysis = (() => {
     }
   }
 
-  /** 跳んだ所だけ、こまを細かく読み直す。いつ床を離れ、いつ着いたかを、はっきりさせるため */
-  async function measureJumps(samples, { width, height }, read, onProgress) {
-    const frames = samples.map(s => readFrame(s, width, height)).filter(Boolean);
+  /** となりのこまとの間で、体のどこかが速く動いた度合い（直線でつないだときのずれ。身長の%） */
+  function quickness(before, now, after) {
+    if (!before || !now || !after) return 0;
+    const parts = both('shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle').filter(name => now.at[name].v >= 0.5);
+    const gap = axis => name => after.at[name][axis] - 2 * now.at[name][axis] + before.at[name][axis];
+    return max(parts.map(name => Math.hypot(gap('x')(name), gap('y')(name)))) / 8 / now.usual * 100;
+  }
+
+  /** 跳んだ所と、速く動く所だけ、こまを細かく読み直す。線が体に合い、いつ床を離れて着いたかも、はっきりする */
+  async function measureQuick(samples, { width, height }, read, onProgress) {
+    const frames = samples.map(s => readFrame(s, width, height));
+    const seen = frames.filter(Boolean);
+    if (!seen.length) return [];
+    const usual = median(seen.map(f => f.bodyPx));
+    seen.forEach(f => { f.usual = usual; });
+
+    const wanted = new Map(); // 何番目のこまの後か → 急ぐ度合い
+    const want = (n, value) => { if (n >= 0 && n < samples.length - 1) wanted.set(n, Math.max(value, wanted.get(n) || 0)); };
+    frames.forEach((f, n) => {
+      const value = quickness(frames[n - 1], f, frames[n + 1]);
+      if (value > QUICK) { want(n - 1, value); want(n, value); }
+    });
+    findJumps(samples, seen, width, height, null).forEach(jump => samples.forEach((s, n) => {
+      if (s.t > jump.from - 0.3 && s.t < jump.to + 0.1) want(n, Infinity);
+    }));
+
+    const step = FINE_PER_SEC / SAMPLES_PER_SEC;
+    const chosen = [...wanted].sort((a, b) => b[1] - a[1]).slice(0, Math.floor(FINE_MOST / step)).map(([n]) => n).sort((a, b) => a - b);
     const fine = [];
-    const jumps = findJumps(samples, frames, width, height, null).slice(0, FINE_JUMPS);
-    for (const [i, jump] of jumps.entries()) {
-      onProgress(i / jumps.length);
-      startOver();
-      for (let n = Math.ceil((jump.from - 0.2) * FINE_PER_SEC); n <= (jump.to + 0.1) * FINE_PER_SEC; n++) {
-        const t = Number((n / FINE_PER_SEC).toFixed(3));
-        if (t < 0 || t > samples[samples.length - 1].t) continue;
-        const sample = await read(t);
-        // 0.1秒ごとのこまと重なる所と、前のジャンプと重なる所は、足さない
-        if (n % (FINE_PER_SEC / SAMPLES_PER_SEC) && !fine.some(s => s.t >= t)) fine.push(sample);
-      }
+    for (const [i, n] of chosen.entries()) {
+      const joined = chosen[i - 1] === n - 1;
+      if (!joined) startOver();
+      for (let k = joined ? 1 : 0; k <= step; k++) fine.push(await read(Number(((n * step + k) / FINE_PER_SEC).toFixed(3))));
+      onProgress((i + 1) / chosen.length);
     }
     return fine;
   }
@@ -939,26 +960,35 @@ const Analysis = (() => {
       const ctx = canvas.getContext('2d');
       const samples = [];
       const count = Math.max(1, Math.floor(duration * SAMPLES_PER_SEC));
+      // 録画のこまの間隔は、そろっていないことがある。出たこまの本当の時刻を端末が教えてくれるなら、それを残す
+      let watching = !!video.requestVideoFrameCallback;
+      let shown = null;
+      let silent = 0;
+      const readAt = async t => {
+        while (hold && hold()) await new Promise(r => setTimeout(r, 300));
+        stopIf(signal);
+        let watch = null;
+        const drawn = watching && new Promise(r => { watch = video.requestVideoFrameCallback((_, info) => r(info.mediaTime)); });
+        const sought = waitFor(video, 'seeked');
+        video.currentTime = Math.min(t + 0.001, duration);
+        await sought;
+        if (watching) {
+          // 前と同じこまのままなら、知らせは来ない。一度も来ない端末では、待つのをやめる
+          const real = await Promise.race([drawn, new Promise(r => setTimeout(r, 200))]);
+          if (real !== undefined) shown = real;
+          else video.cancelVideoFrameCallback(watch);
+          if (shown === null && ++silent >= 3) watching = false;
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const sample = await readPoints(canvas, t);
+        if (shown !== null && shown > t - 0.09 && shown <= t + 0.002) sample.t = Number(shown.toFixed(3));
+        return sample;
+      };
       for (let i = 0; i < count; i++) {
-        while (hold && hold()) await new Promise(r => setTimeout(r, 300));
-        stopIf(signal);
-        const t = i / SAMPLES_PER_SEC;
-        const sought = waitFor(video, 'seeked');
-        video.currentTime = Math.min(t + 0.001, duration);
-        await sought;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        samples.push(await readPoints(canvas, t));
-        if (onProgress) onProgress((i + 1) / count * 0.9);
+        samples.push(await readAt(i / SAMPLES_PER_SEC));
+        if (onProgress) onProgress((i + 1) / count * 0.6);
       }
-      const fine = await measureJumps(samples, canvas, async t => {
-        while (hold && hold()) await new Promise(r => setTimeout(r, 300));
-        stopIf(signal);
-        const sought = waitFor(video, 'seeked');
-        video.currentTime = Math.min(t + 0.001, duration);
-        await sought;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        return readPoints(canvas, t);
-      }, ratio => onProgress && onProgress(0.9 + ratio * 0.1));
+      const fine = await measureQuick(samples, canvas, readAt, ratio => onProgress && onProgress(0.6 + ratio * 0.4));
       return { version: VERSION, kind: 'video', w: canvas.width, h: canvas.height, duration, samples, ...(fine.length && { fine }) };
     } finally {
       video.removeAttribute('src');

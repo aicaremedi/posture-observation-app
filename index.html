@@ -1041,6 +1041,7 @@ body {
         <dl>
           <dt>体の線</dt>
           <dd>写真や動画から、耳・目じり・鼻・肩・ひじ・手首・手・腰・ひざ・足首・足先の場所を読んで、線でつないでいます。線が体からずれて見えるときは、数字も合っていません。</dd>
+          <dd>動画では、1秒に10コマずつ読みます。速く動く所と、跳んでいる間は、1秒に30コマ読みます。それでも、手足を速く振ったときや、体を折ったときは、線が少しずれることがあります。</dd>
           <dt>正面・後ろから（前額面）</dt>
           <dd>左右の同じ所の高さを比べています。肩は肩峰、骨盤は大転子のあたりの高さです。膝の内と外は、股関節と足首を結んだ線から見ています。動画では、動画の中のまん中の値です。</dd>
           <dt>真横から（矢状面）</dt>
@@ -1193,7 +1194,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=6"></script>
+<script src="analysis.js?v=7"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -3598,6 +3599,11 @@ function showLines() {
 /** 動画の動きに合わせて、体の線を描き続ける */
 function followPoints(current) {
   if (current.following) return;
+  // 再生中の時計は、画面に出ている絵より少し先に進んでいる。端末が教えてくれるときは、出ている絵の時刻で描く
+  let shown = null;
+  const watched = workVideo();
+  const watch = () => watched.requestVideoFrameCallback((_, info) => { shown = info.mediaTime; if (work === current && current.following) watch(); });
+  if (watched && watched.requestVideoFrameCallback) watch();
   const draw = () => {
     const video = workVideo();
     const cover = document.getElementById('pointsCover');
@@ -3606,7 +3612,7 @@ function followPoints(current) {
     cover.width = video.videoWidth;
     cover.height = video.videoHeight;
     if (!current.following) return;
-    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video.currentTime, cover.width, cover.height, current.height);
+    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video === watched && shown !== null && Math.abs(shown - video.currentTime) < 0.2 ? shown : video.currentTime, cover.width, cover.height, current.height);
     requestAnimationFrame(draw);
   };
   draw();
