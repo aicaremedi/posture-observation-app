@@ -3310,6 +3310,7 @@ function showWorkVideo(current) {
   const cover = document.createElement('canvas');
   cover.id = 'pointsCover';
   document.getElementById('workMedia').replaceChildren(video, cover);
+  current.paintLines = linePainter(current, video, cover);
   document.getElementById('workTools').className = 'work-tools for-video';
   document.getElementById('workTools').innerHTML = `
     <div class="player">
@@ -3321,10 +3322,11 @@ function showWorkVideo(current) {
     <button id="rangeBtn" aria-controls="rangePanel" onclick="toggleRangePanel()"></button>
     <button onclick="stepVideo(-0.1)">◀ 少し戻す</button><button onclick="stepVideo(0.1)">少し進める ▶</button>`;
   video.onclick = togglePlay;
-  video.ontimeupdate = video.onseeked = video.onplay = video.onpause = video.onended = () => {
+  video.onloadeddata = video.ontimeupdate = video.onseeked = video.onplay = video.onpause = video.onended = () => {
     if (work !== current) return;
     if (current.stopAt && !video.paused && video.currentTime >= current.stopAt) { video.pause(); current.stopAt = null; }
     showPlayer();
+    current.paintLines();
   };
   showPlayer();
   showRange();
@@ -3516,7 +3518,10 @@ async function writeAnalysis(current, { measured = false, clear = false } = {}) 
   item.analysis = clear ? null : {
     text: Analysis.describe(source, { range, height }), height, range, version: points ? points.version : 0, points,
   };
-  if (work === current) renderAnalysis();
+  if (work === current) {
+    renderAnalysis();
+    if (current.paintLines) current.paintLines();
+  }
   const text = item.analysis ? item.analysis.text : '';
   try {
     if (item.local) await dbPatch(item.local.id, { analysis: item.analysis });
@@ -3619,29 +3624,35 @@ function showLines() {
   const btn = document.getElementById('linesBtn');
   if (btn) btn.textContent = on ? '体の線を消す' : '体の線を出す';
   document.getElementById('lineLegend').hidden = !on;
-  if (work.item.type === 'image') drawWorkPhoto(); else followPoints(work);
+  if (work.item.type === 'image') drawWorkPhoto(); else if (work.paintLines) work.paintLines();
 }
 
-/** 動画の動きに合わせて、体の線を描き続ける */
-function followPoints(current) {
-  if (current.following) return;
-  // 再生中の時計は、画面に出ている絵より少し先に進んでいる。端末が教えてくれるときは、出ている絵の時刻で描く
-  let shown = null;
-  const watched = workVideo();
-  const watch = () => watched.requestVideoFrameCallback((_, info) => { shown = info.mediaTime; if (work === current && current.following) watch(); });
-  if (watched && watched.requestVideoFrameCallback) watch();
-  const draw = () => {
-    const video = workVideo();
-    const cover = document.getElementById('pointsCover');
-    current.following = work === current && !!video && !!cover && current.showPoints && !!current.points;
-    if (work !== current || !cover) return;
+/**
+ * 動画に合わせて、体の線を描く道具を作る。描くのは、絵が変わったときと、線・身長が変わったときだけ。
+ * 止まっている間も描き続けると、端末の電池がむだに減る
+ */
+function linePainter(current, video, cover) {
+  const tellsFrames = !!video.requestVideoFrameCallback;
+  let shown = null; // いま画面に出ている絵の時刻。再生中の時計は、出ている絵より少し先に進んでいる
+  let next = 0;
+  const paint = () => {
+    cancelAnimationFrame(next);
+    if (work !== current) return;
     cover.width = video.videoWidth;
     cover.height = video.videoHeight;
-    if (!current.following) return;
-    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video === watched && shown !== null && Math.abs(shown - video.currentTime) < 0.2 ? shown : video.currentTime, cover.width, cover.height, current.height);
-    requestAnimationFrame(draw);
+    if (!current.showPoints || !current.points || !cover.width) return;
+    const t = shown !== null && Math.abs(shown - video.currentTime) < 0.2 ? shown : video.currentTime;
+    Analysis.drawPoints(cover.getContext('2d'), current.points, t, cover.width, cover.height, current.height);
+    if (!tellsFrames && !video.paused) next = requestAnimationFrame(paint);
   };
-  draw();
+  const onFrame = (_, info) => {
+    if (work !== current) return;
+    shown = info.mediaTime;
+    paint();
+    video.requestVideoFrameCallback(onFrame);
+  };
+  if (tellsFrames) video.requestVideoFrameCallback(onFrame);
+  return paint;
 }
 
 // ----- セラピストのコメント -----
