@@ -12,7 +12,9 @@ const Analysis = (() => {
   const VERSION = 5; // 2＝かかとと足先、3＝目じりと手の点、5＝速く動く所の細かいこまを足した
   const SAMPLES_PER_SEC = 10;
   const FINE_PER_SEC = 30;    // 跳んでいる間と、速く動く所は、こまを細かく読む
-  const FINE_MOST = 400;      // 細かく読むこまの数の上限（分析に時間がかかりすぎないように、速い所から順に）
+  const SPORT_PER_SEC = 60;   // 法人が「スポーツ」を選んだとき
+  const FINE_MOST = { [FINE_PER_SEC]: 13.3, [SPORT_PER_SEC]: 30 }; // 細かく読む長さの上限（秒。分析に時間がかかりすぎないように、速い所から順に）
+  const SPORT_FROM = 45;      // これより少ないこま数の動画は、細かく読んでも同じこまが出るだけなので、ふつうに読む
   const QUICK = 1.5;          // 前後のこまを直線でつなぐと、身長の1.5%より大きくずれる所を、速い所とみなす
   const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 
@@ -57,6 +59,7 @@ const Analysis = (() => {
   const FLOOR_REACH = 0.55;   // 跳ぶ直前と着いた直後の床は、この秒数の中のまん中の値
   const SAME_FLOOR = 3;       // 跳ぶ前と着いた後の床の高さの差。これより大きければ、ちがう所に着いたとみなす
   const GRAVITY = 981;        // cm/秒²
+  const SAME_FALL = 0.86;     // 宙での動きが、本当の落ち方のこの割合より小さければ、端末が動いたとみなす
 
   // ----- 小さな計算 -----
   const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -411,7 +414,7 @@ const Analysis = (() => {
         t: f.t,
         up: mean(s => f.at['ankle' + s].y - f.at['hip' + s].y),
         shin: mean(s => distance(f.at['knee' + s], f.at['ankle' + s])),
-        foot: { x: mean(s => f.at['ankle' + s].x), y: mean(s => f.at['ankle' + s].y) },
+        feet: f.legs.map(s => [s, f.at['ankle' + s]]),
         body: f.bodyPx,
       };
     });
@@ -445,12 +448,24 @@ const Analysis = (() => {
         sat = c.down;
         while (sat < until && up[sat] > after + SETTLED) sat++;
       }
-      // いすから立つ間は、足の場所が変わらず、0.3秒より速くは立てない。そうでなければ、走った・跳んだなど、ほかの動き
-      const planted = distance(points[start].foot, points[stood].foot) < 0.15 * points[stood].body;
+      // いすから立つ間は、どちらの足も床に着いたままで、0.3秒より速くは立てない。そうでなければ、走った・跳んだなど、ほかの動き
+      const rising = points.slice(start, stood + 1);
+      const planted = points[stood].feet.every(([side, place]) => rising.filter(p =>
+        p.feet.some(([s, foot]) => s === side && distance(foot, place) > 0.15 * p.body)).length <= 1); // 1こまだけの読みちがいは、見のがす
       const sure = planted && points[stood].t - points[start].t > 0.25;
       return { start: points[start].t, stood: points[stood].t, sat: sat === null ? null : points[sat].t, sure };
     });
     return { stands, midway: !standing && up[up.length - 1] - seat > MIDWAY_RISE };
+  }
+
+  /** 時刻と場所の点に放物線を当てて、落ちる速さの増え方（重力）を出す。点は [時刻, 下向きの場所] */
+  function fallRate(points) {
+    const center = points.reduce((sum, [t]) => sum + t, 0) / points.length;
+    const total = pick => points.reduce((sum, [t, y]) => sum + pick(t - center, y), 0);
+    const square = total(x => x * x);
+    const tilt = total(x => x ** 3) / square;
+    const bend = x => x * x - tilt * x - square / points.length;
+    return 2 * total((x, y) => y * bend(x)) / total(x => bend(x) ** 2);
   }
 
   /**
@@ -523,6 +538,10 @@ const Analysis = (() => {
       const moved = Math.abs(floorAfter - floorBefore) / body * 100 > SAME_FLOOR;
       // 足の高さが足りないのは、撮る人が端末を上へ動かしたとき。腰が上がりすぎるのは、体の大きさを読みちがえたとき
       const offTime = percent < expected - Math.max(2.5, 0.15 * expected) || hipRise > (1.2 * most + 6) * (height ? 1 : 1.4);
+      // 撮る人が端末を動かすと、足の高さも、腰の落ち方も、本当より小さく見える。片方だけでは決められないので、合わせて見る
+      const flight = air.filter(p => p.t > start + 0.03 && p.t < end - 0.03).map(p => [p.t, p.hip / body * height]);
+      const followed = !!height && percent > 2 * JUMP_MIN && flight.length >= 5
+        && (percent / expected + fallRate(flight) / GRAVITY) / 2 < SAME_FALL;
       if (!moved && (least > 2 * hipRise + 3 || hipRise > 2 * most + 6)) continue;
       if ((moved || offTime) && percent < 2 * JUMP_MIN) continue; // 低くて話も合わないのは、腕を振った時のゆれなど
 
@@ -531,7 +550,7 @@ const Analysis = (() => {
       const wave = air.some((p, n) => n && (p.t <= top.t ? lift(air[n - 1]) - lift(p) : lift(p) - lift(air[n - 1])) > 4);
       if (moved) why = '着いた所が、跳んだ所とちがうため';
       else if (lost || wave) why = '跳んでいる間の足を、はっきり読めなかったため';
-      else if (offTime) why = '宙にいた時間から計算した高さと合わないため';
+      else if (offTime || followed) why = '宙にいた時間から計算した高さと合わないため';
       jumps.push({ from: from.t, to: to.t, top: top.t, floorAt, percent: why ? null : percent, why });
     }
     return jumps;
@@ -912,7 +931,7 @@ const Analysis = (() => {
   }
 
   /** 跳んだ所と、速く動く所だけ、こまを細かく読み直す。線が体に合い、いつ床を離れて着いたかも、はっきりする */
-  async function measureQuick(samples, { width, height }, read, onProgress) {
+  async function measureQuick(samples, { width, height }, perSec, read, onProgress) {
     const frames = samples.map(s => readFrame(s, width, height));
     const seen = frames.filter(Boolean);
     if (!seen.length) return [];
@@ -929,19 +948,44 @@ const Analysis = (() => {
       if (s.t > jump.from - 0.3 && s.t < jump.to + 0.1) want(n, Infinity);
     }));
 
-    const step = FINE_PER_SEC / SAMPLES_PER_SEC;
-    const chosen = [...wanted].sort((a, b) => b[1] - a[1]).slice(0, Math.floor(FINE_MOST / step)).map(([n]) => n).sort((a, b) => a - b);
+    const step = perSec / SAMPLES_PER_SEC;
+    const chosen = [...wanted].sort((a, b) => b[1] - a[1]).slice(0, Math.round(FINE_MOST[perSec] * SAMPLES_PER_SEC)).map(([n]) => n).sort((a, b) => a - b);
     const fine = [];
     for (const [i, n] of chosen.entries()) {
       const joined = chosen[i - 1] === n - 1;
       if (!joined) startOver();
-      for (let k = joined ? 1 : 0; k <= step; k++) fine.push(await read(Number(((n * step + k) / FINE_PER_SEC).toFixed(3))));
+      for (let k = joined ? 1 : 0; k <= step; k++) fine.push(await read(Number(((n * step + k) / perSec).toFixed(3))));
       onProgress((i + 1) / chosen.length);
     }
     return fine;
   }
 
-  async function measureVideo(blob, signal, onProgress, hold) {
+  /** 動画が1秒に何こまで撮れているか。少しだけゆっくり再生して、こまの間隔から計る。分からなければ null */
+  async function framesPerSec(video) {
+    if (!video.requestVideoFrameCallback) return null;
+    const seen = [];
+    let watch = 0;
+    const onFrame = (_, info) => { seen.push(info); watch = video.requestVideoFrameCallback(onFrame); };
+    watch = video.requestVideoFrameCallback(onFrame);
+    video.playbackRate = 0.5;
+    try {
+      const started = performance.now();
+      video.play().catch(() => {}); // 画面が隠れていると、始まりも失敗もしないことがある
+      while (seen.length < 40 && !video.ended && performance.now() - started < 2000) await new Promise(r => setTimeout(r, 50));
+    } finally {
+      video.pause();
+      video.playbackRate = 1;
+      video.cancelVideoFrameCallback(watch);
+    }
+    const gaps = seen.slice(1).map((info, i) => (info.mediaTime - seen[i].mediaTime) / Math.max(1, info.presentedFrames - seen[i].presentedFrames))
+      .filter(gap => gap > 0.001).sort((a, b) => a - b);
+    if (gaps.length < 5) return null;
+    // 端末が遅いと、こまが飛んで間が広く見える。せまいほうの間隔をもとに、飛んだ所を除いて平均する
+    const steadyGaps = gaps.filter(gap => gap < gaps[Math.floor(gaps.length / 4)] * 1.5);
+    return Math.round(steadyGaps.length / steadyGaps.reduce((sum, gap) => sum + gap, 0));
+  }
+
+  async function measureVideo(blob, sport, signal, onProgress, hold) {
     const url = URL.createObjectURL(blob);
     const video = document.createElement('video');
     // 画面の中に無いと、こまを取り出せない端末がある
@@ -958,6 +1002,8 @@ const Analysis = (() => {
       const duration = Number((await lengthOf(video)).toFixed(3));
       const canvas = canvasFor(video.videoWidth, video.videoHeight);
       const ctx = canvas.getContext('2d');
+      const fps = sport ? await framesPerSec(video) : null;
+      const perSec = sport && (fps === null || fps >= SPORT_FROM) ? SPORT_PER_SEC : FINE_PER_SEC;
       const samples = [];
       const count = Math.max(1, Math.floor(duration * SAMPLES_PER_SEC));
       // 録画のこまの間隔は、そろっていないことがある。出たこまの本当の時刻を端末が教えてくれるなら、それを残す
@@ -988,8 +1034,8 @@ const Analysis = (() => {
         samples.push(await readAt(i / SAMPLES_PER_SEC));
         if (onProgress) onProgress((i + 1) / count * 0.6);
       }
-      const fine = await measureQuick(samples, canvas, readAt, ratio => onProgress && onProgress(0.6 + ratio * 0.4));
-      return { version: VERSION, kind: 'video', w: canvas.width, h: canvas.height, duration, samples, ...(fine.length && { fine }) };
+      const fine = await measureQuick(samples, canvas, perSec, readAt, ratio => onProgress && onProgress(0.6 + ratio * 0.4));
+      return { version: VERSION, kind: 'video', w: canvas.width, h: canvas.height, duration, samples, ...(fine.length && { fine }), ...(sport && { fps, perSec }) };
     } finally {
       video.removeAttribute('src');
       video.load();
@@ -998,12 +1044,12 @@ const Analysis = (() => {
     }
   }
 
-  /** 点の位置を読む。一度に1つずつ調べる。hold が true を返す間（録画中など）は、進めずに待つ */
-  function measure(blob, type, { signal, onProgress, hold } = {}) {
+  /** 点の位置を読む。一度に1つずつ調べる。sport … 速く動く所を60こまで読む。hold が true を返す間（録画中など）は、進めずに待つ */
+  function measure(blob, type, { sport = false, signal, onProgress, hold } = {}) {
     const run = queue.then(async () => {
       stopIf(signal);
       await preparePose();
-      const data = await (type === 'video' ? measureVideo(blob, signal, onProgress, hold) : measurePhoto(blob, signal));
+      const data = await (type === 'video' ? measureVideo(blob, sport, signal, onProgress, hold) : measurePhoto(blob, signal));
       stopIf(signal);
       return data;
     });
@@ -1011,7 +1057,7 @@ const Analysis = (() => {
     return run;
   }
 
-  return { VERSION, POINTS, measure, describe, drawPoints, lengthOf };
+  return { VERSION, SPORT_PER_SEC, POINTS, measure, describe, drawPoints, lengthOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = Analysis;

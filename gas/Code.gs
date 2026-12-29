@@ -23,6 +23,7 @@ const VIDEO_MIME_TYPES = ['video/webm', 'video/mp4', 'video/quicktime'];
 const MAX_VIEW_BYTES = 30 * 1024 * 1024;
 const SYSTEM_SS_NAME = '_システム管理';
 const AUTO_ANALYSIS_COLUMN = 15; // 法人シートの列
+const FRAME_RATE_COLUMN = 16;
 const TOKEN_SALT = 'posture-app-token-v2';
 
 // ===== エントリポイント =====
@@ -58,6 +59,7 @@ function doPost(e) {
       case 'corpListRecords': r = withCorp(p, corpListRecords); break;
       case 'corpGetFileData': r = withCorp(p, corpGetFileData); break;
       case 'corpSetAutoAnalysis': r = withCorp(p, corpSetAutoAnalysis); break;
+      case 'corpSetFrameRate': r = withCorp(p, corpSetFrameRate); break;
       case 'corpResetFacilityPassword': r = withCorp(p, corpResetFacilityPassword); break;
       // 事業所（要ログイン）
       case 'listUsers': r = withFacility(p, apiListUsers); break;
@@ -195,6 +197,10 @@ function ensureExtendedStructure(ss) {
   // 撮ったものを自動で分析するか（'しない' と書いてある法人だけ、手で始める）
   if (corpSheet && String(corpSheet.getRange(1, AUTO_ANALYSIS_COLUMN).getValue()) !== '自動分析') {
     corpSheet.getRange(1, AUTO_ANALYSIS_COLUMN).setValue('自動分析').setFontWeight('bold');
+  }
+  // 速く動く所を、1秒に何コマまで読むか（60 と書いてある法人だけ60コマ、ほかは30コマ）
+  if (corpSheet && String(corpSheet.getRange(1, FRAME_RATE_COLUMN).getValue()) !== 'コマ数') {
+    corpSheet.getRange(1, FRAME_RATE_COLUMN).setValue('コマ数').setFontWeight('bold');
   }
   ensureSheet(ss, '請求',
     ['請求ID', '法人ID', '対象月', '事業所数', '単価税抜', '税抜額', '消費税', '税込額', '状態', '発行日', '支払期限']);
@@ -659,7 +665,7 @@ function corpOverview(p, ctx) {
       corpId: ctx.corpId, name: ctx.corpName,
       contact: String(c[4] || ''), address: String(c[7] || ''),
       unitPrice: Number(c[8] || 0), storageScope: String(c[10] || '事業所'),
-      autoAnalysis: isAutoAnalysis(c)
+      autoAnalysis: isAutoAnalysis(c), frameRate: frameRateOf(c)
     },
     facilities: facilities,
     invoices: invoices,
@@ -671,16 +677,31 @@ function isAutoAnalysis(corpRow) {
   return !corpRow || String(corpRow[AUTO_ANALYSIS_COLUMN - 1] || '') !== 'しない';
 }
 
+function frameRateOf(corpRow) {
+  return corpRow && Number(corpRow[FRAME_RATE_COLUMN - 1]) === 60 ? 60 : 30;
+}
+
 function corpSetAutoAnalysis(p, ctx) {
+  const on = p.on === true;
+  return setCorpCell(ctx, AUTO_ANALYSIS_COLUMN, on ? 'する' : 'しない') ? { status: 'ok', autoAnalysis: on } : NO_CORP;
+}
+
+function corpSetFrameRate(p, ctx) {
+  const rate = Number(p.frameRate);
+  if (rate !== 30 && rate !== 60) return { status: 'error', message: 'コマ数は、30か60で選んでください' };
+  return setCorpCell(ctx, FRAME_RATE_COLUMN, rate) ? { status: 'ok', frameRate: rate } : NO_CORP;
+}
+
+const NO_CORP = { status: 'error', message: '法人が見つかりません' };
+
+/** ログインしている法人の行の、決まった列に書く */
+function setCorpCell(ctx, column, value) {
   const sheet = getSystemSS().getSheetByName('法人');
-  const rows = sheetRows(sheet);
-  for (var i = 0; i < rows.length; i++) {
-    if (String(rows[i][0]) !== ctx.corpId) continue;
-    sheet.getRange(i + 2, AUTO_ANALYSIS_COLUMN).setValue(p.on === true ? 'する' : 'しない');
-    invalidateDb();
-    return { status: 'ok', autoAnalysis: p.on === true };
-  }
-  return { status: 'error', message: '法人が見つかりません' };
+  const row = sheetRows(sheet).findIndex(function(r) { return String(r[0]) === ctx.corpId; });
+  if (row < 0) return false;
+  sheet.getRange(row + 2, column).setValue(value);
+  invalidateDb();
+  return true;
 }
 
 function corpListUsers(p, ctx) {
@@ -784,7 +805,7 @@ function apiListUsers(p, ctx) {
   rows.forEach(function(r) {
     if (r[0]) users.push({ name: String(r[0]), token: String(r[1]) });
   });
-  return { status: 'ok', users: users, autoAnalysis: isAutoAnalysis(ctx.corpRow) };
+  return { status: 'ok', users: users, autoAnalysis: isAutoAnalysis(ctx.corpRow), frameRate: frameRateOf(ctx.corpRow) };
 }
 
 function apiAddUser(p, ctx) {

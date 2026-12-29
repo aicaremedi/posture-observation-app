@@ -1041,7 +1041,7 @@ body {
         <dl>
           <dt>体の線</dt>
           <dd>写真や動画から、耳・目じり・鼻・肩・ひじ・手首・手・腰・ひざ・足首・足先の場所を読んで、線でつないでいます。線が体からずれて見えるときは、数字も合っていません。</dd>
-          <dd>動画では、1秒に10コマずつ読みます。速く動く所と、跳んでいる間は、1秒に30コマ読みます。それでも、手足を速く振ったときや、体を折ったときは、線が少しずれることがあります。</dd>
+          <dd>動画では、1秒に10コマずつ読みます。速く動く所と、跳んでいる間は、1秒に30コマ読みます（法人の画面で「スポーツ」を選ぶと、60コマまで）。それでも、手足を速く振ったときや、体を折ったときは、線が少しずれることがあります。</dd>
           <dt>正面・後ろから（前額面）</dt>
           <dd>左右の同じ所の高さを比べています。肩は肩峰、骨盤は大転子のあたりの高さです。膝の内と外は、股関節と足首を結んだ線から見ています。動画では、動画の中のまん中の値です。</dd>
           <dt>真横から（矢状面）</dt>
@@ -1194,7 +1194,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=7"></script>
+<script src="analysis.js?v=8"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -1450,6 +1450,7 @@ async function initCamera() {
         facingMode: state.facingMode,
         width: { ideal: isPhoto ? 1920 : 1280 },
         height: { ideal: isPhoto ? 1080 : 720 },
+        ...(!isPhoto && isSport() && { frameRate: { ideal: 60 } }),
       },
       audio: false
     });
@@ -1474,8 +1475,8 @@ async function initCamera() {
 
 // ===== 写真・動画を撮る =====
 // 保存先が1回で受け取れる大きさに収めるための上限
-const MAX_RECORD_SEC = 90;
-const VIDEO_BITS_PER_SEC = 2000000;
+const RECORD = { sec: 90, bits: 2000000 };
+const SPORT_RECORD = { sec: 45, bits: 4000000 }; // こまが2倍なので、同じ画質にするとデータも2倍。保存できる大きさに収める
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
 
 function currentUserTitle() {
@@ -1554,7 +1555,7 @@ function openNativeCamera() {
 function useFile(file, taken) {
   if (file.type.startsWith('video/')) {
     if (file.size > MAX_FILE_BYTES) {
-      showToast('動画が大きすぎて保存できません。1分ほどの短い動画にしてください');
+      showToast(`動画が大きすぎて保存できません。${isSport() ? '60コマの動画は、10秒ほど' : '1分ほど'}の短い動画にしてください`);
       return;
     }
     finishCapture(file, 'video', taken);
@@ -1589,12 +1590,12 @@ function toggleRecording() {
 }
 
 // どの端末でも再生しやすい形式から順に試す
-function createRecorder(stream) {
+function createRecorder(stream, bits) {
   const types = ['video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   for (const mimeType of types) {
     if (!MediaRecorder.isTypeSupported(mimeType)) continue;
     try {
-      return new MediaRecorder(stream, { mimeType, videoBitsPerSecond: VIDEO_BITS_PER_SEC });
+      return new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bits });
     } catch (e) { /* 次の形式を試す */ }
   }
   return new MediaRecorder(stream);
@@ -1602,9 +1603,11 @@ function createRecorder(stream) {
 
 function startRecording() {
   if (!cameraReady()) return;
+  const [track] = state.cameraStream.getVideoTracks();
+  const limit = isSport() && track && track.getSettings().frameRate >= 45 ? SPORT_RECORD : RECORD;
   let recorder;
   try {
-    recorder = createRecorder(state.cameraStream);
+    recorder = createRecorder(state.cameraStream, limit.bits);
   } catch (e) {
     console.error('Recorder error:', e);
     showToast('この端末では録画を始められませんでした');
@@ -1631,10 +1634,10 @@ function startRecording() {
   const startedAt = performance.now();
   const showElapsed = () => {
     const sec = Math.floor((performance.now() - startedAt) / 1000);
-    status.textContent = `録画中 ${sec}秒（あと${Math.max(0, MAX_RECORD_SEC - sec)}秒）`;
-    if (sec >= MAX_RECORD_SEC) {
+    status.textContent = `録画中 ${sec}秒（あと${Math.max(0, limit.sec - sec)}秒）`;
+    if (sec >= limit.sec) {
       stopRecording();
-      showToast(`1本の長さは${MAX_RECORD_SEC}秒までです`);
+      showToast(`1本の長さは${limit.sec}秒までです`);
     }
   };
   showElapsed();
@@ -2063,6 +2066,7 @@ async function syncUsers() {
   try {
     const result = await gasCall({ action: 'listUsers' });
     localStorage.setItem(facilityKey('postureAutoAnalysis'), result.autoAnalysis === false ? 'off' : 'on');
+    localStorage.setItem(facilityKey('postureFrameRate'), result.frameRate === 60 ? '60' : '30');
     const users = getLocalUsers();
     result.users.forEach(remote => {
       const existing = users.find(u => u.name === remote.name);
@@ -3081,6 +3085,11 @@ function isAutoAnalysis() {
   return localStorage.getItem(facilityKey('postureAutoAnalysis')) !== 'off';
 }
 
+/** 速く動く所を60コマまで読むか（法人の画面で決める） */
+function isSport() {
+  return localStorage.getItem(facilityKey('postureFrameRate')) === '60';
+}
+
 /** 前の測り方で分析したものか。測り直すと、いまの数字が全部出る */
 const isOldAnalysis = item => item.analysis.version < Analysis.VERSION;
 
@@ -3132,6 +3141,7 @@ async function showSavedLines(current) {
   }
   if (!current.points || work !== current || jobOf(current)) return;
   showLines();
+  if (current.points.perSec || isSport()) renderAnalysis();
   if (Analysis.describe(current.points, current) !== current.item.analysis.text) await writeAnalysis(current);
 }
 
@@ -3444,6 +3454,7 @@ async function startAnalysis() {
   renderAnalysis();
   try {
     const points = await Analysis.measure(started.blob, started.item.type, {
+      sport: isSport(),
       signal: job.stop.signal,
       hold: () => state.isRecording,
       onProgress: ratio => { job.progress = ratio; if (target() === work) showProgress(ratio); },
@@ -3540,6 +3551,7 @@ function renderAnalysis() {
     html += `<div class="height-row"><label>身長 <input type="text" id="workHeight" inputmode="decimal" autocomplete="off" value="${work.height || ''}" onchange="changeHeight()"> cm</label>${work.height ? 'で計算しています' : '<p>身長を入れると、長さがcmで出ます。</p>'}</div>`;
   }
   if (text) html += factsHtml(text);
+  if (done) html += frameRateHtml(work);
   if (error) html += `<p class="modal-error">${escapeHtml(error)}</p>`;
   if (!done && hasMedia(item)) {
     html += `<button class="main-btn" onclick="startAnalysis()" ${blob ? '' : 'disabled'}>分析する</button>
@@ -3550,6 +3562,20 @@ function renderAnalysis() {
       <button class="soft-btn" onclick="startAnalysis()">もう一度分析する</button>`;
   }
   box.innerHTML = html;
+}
+
+/** 「スポーツ」のとき、動画が1秒に何コマだったかと、何コマまで読んだかを知らせる */
+function frameRateHtml({ item, points, blob }) {
+  if (item.type !== 'video' || !points) return '';
+  if (!points.perSec) {
+    return isSport() && blob && !isOldAnalysis(item)
+      ? `<p class="report-hint">この動画は、速く動く所を30コマで読んでいます。もう一度分析すると、60コマまで読みます。</p>
+        <button class="soft-btn" onclick="startAnalysis()">60コマで分析し直す</button>` : '';
+  }
+  const taken = points.fps ? `この動画は、1秒に約${points.fps}コマで撮れていました。` : '';
+  return `<p class="report-hint" id="workFrames">${taken}${points.perSec === Analysis.SPORT_PER_SEC
+    ? '速く動く所は、60コマまで読みました。'
+    : '速く動く所は、30コマまで読みました。60コマで読むには、スマートフォンのカメラを60コマの設定にして撮り、その動画を取りこんでください。明るい所で撮ると、コマが減りにくくなります。'}</p>`;
 }
 
 async function changeHeight() {

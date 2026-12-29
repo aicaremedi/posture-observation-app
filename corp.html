@@ -234,6 +234,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
         </div>
         <div class="hint" id="autoAnalysisHint"></div>
       </div>
+      <div class="card">
+        <h2>🏃 速い動きの読み方</h2>
+        <div class="choice-row" id="frameRateRow">
+          <button class="btn btn-gray" data-rate="30" onclick="setFrameRate(30)">ふつう（30コマ）</button>
+          <button class="btn btn-gray" data-rate="60" onclick="setFrameRate(60)">スポーツ（60コマ）</button>
+        </div>
+        <div class="hint" id="frameRateHint"></div>
+      </div>
     </div>
 
     <!-- 記録の閲覧 -->
@@ -355,41 +363,63 @@ async function enterMain() {
   data = r;
   renderOverview();
   renderAutoAnalysis();
+  renderFrameRate();
   renderFacilitySelect();
   renderInvoices();
 }
 
-// ===== 分析を自動でするか（すべての事業所に効く） =====
-function renderAutoAnalysis() {
-  const on = data.corp.autoAnalysis !== false;
-  document.querySelectorAll('#autoAnalysisRow button').forEach(btn => {
-    const chosen = (btn.dataset.on === 'true') === on;
+// ===== 分析の決まり（すべての事業所に効く） =====
+const SPREADS = 'すべての事業所に効きます。使っている端末には、次にアプリを開いたときに伝わります。';
+
+/** 2つのボタンのうち、選んでいるほうに色を付ける */
+function markChosen(rowId, isChosen) {
+  document.querySelectorAll(`#${rowId} button`).forEach(btn => {
+    const chosen = isChosen(btn.dataset);
     btn.setAttribute('aria-pressed', chosen);
     btn.className = 'btn ' + (chosen ? 'btn-primary' : 'btn-gray');
   });
+}
+
+function renderAutoAnalysis() {
+  const on = data.corp.autoAnalysis !== false;
+  markChosen('autoAnalysisRow', chosen => (chosen.on === 'true') === on);
   document.getElementById('autoAnalysisHint').textContent = (on
     ? 'いまは、撮って保存すると、そのまま分析が始まります。'
     : 'いまは、職員が「分析する」を押したときだけ分析します。') +
-    'どちらでも、同じ写真・動画なら結果は同じです。すべての事業所に効きます。使っている端末には、次にアプリを開いたときに伝わります。';
+    'どちらでも、同じ写真・動画なら結果は同じです。' + SPREADS;
 }
 
-async function setAutoAnalysis(on) {
-  const buttons = document.querySelectorAll('#autoAnalysisRow button');
+function renderFrameRate() {
+  const sport = data.corp.frameRate === 60;
+  markChosen('frameRateRow', chosen => (chosen.rate === '60') === sport);
+  document.getElementById('frameRateHint').textContent = (sport
+    ? 'いまは、速く動く所を1秒に60コマまで読みます。走る動きなどで、体の線が合いやすくなります。その分、分析に時間がかかり、アプリで撮る動画は1本45秒までになります。60コマで撮れない端末では、30コマで読みます。'
+    : 'いまは、速く動く所を1秒に30コマまで読みます。立つ・座る・歩くなどの動きに向いています。') + SPREADS;
+}
+
+/** 決まりを1つ変えて、画面を書き直す */
+async function changeRule(rowId, request, key, message, render) {
+  const buttons = document.querySelectorAll(`#${rowId} button`);
   buttons.forEach(btn => { btn.disabled = true; });
   try {
-    const r = await api({ action: 'corpSetAutoAnalysis', on });
+    const r = await api(request);
     if (r.status === 'ok') {
-      data.corp.autoAnalysis = r.autoAnalysis;
-      showToast(on ? '自動で分析するようにしました' : '自動では分析しないようにしました');
+      data.corp[key] = r[key];
+      showToast(message);
     } else if (r.code !== 'AUTH') showToast(r.message || 'エラー');
   } catch (e) {
     console.error('Setting error:', e);
     showToast('つながりませんでした。電波を確かめて、もう一度お試しください');
   } finally {
     buttons.forEach(btn => { btn.disabled = false; });
-    renderAutoAnalysis();
+    render();
   }
 }
+
+const setAutoAnalysis = on => changeRule('autoAnalysisRow', { action: 'corpSetAutoAnalysis', on }, 'autoAnalysis',
+  on ? '自動で分析するようにしました' : '自動では分析しないようにしました', renderAutoAnalysis);
+const setFrameRate = frameRate => changeRule('frameRateRow', { action: 'corpSetFrameRate', frameRate }, 'frameRate',
+  frameRate === 60 ? '速い動きを60コマまで読むようにしました' : '速い動きを30コマまで読むようにしました', renderFrameRate);
 
 // ===== 概要・事業所 =====
 function renderOverview() {
