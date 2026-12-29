@@ -1056,9 +1056,10 @@ body {
           <dt>重心（目安）</dt>
           <dd>頭・胴・腕・脚の重さの平均的な割合と、線の場所から計算した、体の重さの中心です。はかりで計ったものではありません。</dd>
           <dt>ジャンプの高さ</dt>
-          <dd>両足のうち低いほうの足が、床からどれだけ上がったかを、いちばん高い時で見ています。床の高さは、跳ぶ前と着いた後の足の場所から決めています。端末を動かさずに、頭から足先まで入れて撮ってください。身長の3%（約5cm）より低いジャンプは、出しません。</dd>
+          <dd>床に着いていた時の足の裏から、いちばん高く上がった時の足の裏まで（両足のうち低いほう）です。ひざを曲げて足を引き上げた分も入ります。「体の線を出す」を押して再生すると、宙にいる間、床から足の裏までの線（だいだい色）が出るので、どこを計ったかを目で確かめられます。</dd>
+          <dd>高さは、宙にいた時間からも計算し、2つが合うときだけ出します。着いた所が跳んだ所とちがうとき、撮る人が端末を動かしたとき、足がはっきり写っていないときは、出しません。端末を動かさずに、頭から足先まで入れて、その場で真上に跳ぶところを撮ってください。10cmに届かないジャンプは、見つけられないことがあります。</dd>
           <dt>どのくらい、ずれるか</dt>
-          <dd>答えの分かっている立体の人の模型を、約200通りの姿勢で写して確かめました。10回のうち9回は、左右の高さのずれが3cm以内、関節の角度のずれが約10°以内（ひじは12°）でした。ジャンプの高さは、1割ほどずれることがあります。</dd>
+          <dd>答えの分かっている立体の人の模型を、約200通りの姿勢で写して確かめました。10回のうち9回は、左右の高さのずれが3cm以内、関節の角度のずれが約10°以内（ひじは12°）でした。ジャンプの高さは、模型を跳ばせて確かめ、10回のうち9回は、ずれが5cm以内でした。本物の人では、まだ確かめていません。</dd>
           <dt>ずれやすいとき</dt>
           <dd>近くから見下ろして撮ったとき、ななめから撮ったとき、だぶだぶの服のとき、手前や奥に動いたときです。端末を腰の高さでまっすぐ立て、少し離れて撮ると、ずれが小さくなります。</dd>
         </dl>
@@ -1192,7 +1193,7 @@ body {
 
 <!-- 体の点の位置を読む部品（MediaPipe Pose）と、数字にして文を作る部品 -->
 <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="analysis.js?v=5"></script>
+<script src="analysis.js?v=6"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>
@@ -3605,7 +3606,7 @@ function followPoints(current) {
     cover.width = video.videoWidth;
     cover.height = video.videoHeight;
     if (!current.following) return;
-    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video.currentTime, cover.width, cover.height);
+    if (cover.width) Analysis.drawPoints(cover.getContext('2d'), current.points, video.currentTime, cover.width, cover.height, current.height);
     requestAnimationFrame(draw);
   };
   draw();

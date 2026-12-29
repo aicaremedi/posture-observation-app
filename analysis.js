@@ -9,8 +9,10 @@
  * 良し悪しや病気のことは書かない。向きが合わず確かに言えない数字は、出さない。
  */
 const Analysis = (() => {
-  const VERSION = 3; // 2＝かかとと足先、3＝目じりと手の点を足した
+  const VERSION = 4; // 2＝かかとと足先、3＝目じりと手の点、4＝跳んでいる間の細かいこまを足した
   const SAMPLES_PER_SEC = 10;
+  const FINE_PER_SEC = 30;    // 跳んでいる間だけ、こまを細かく読む
+  const FINE_JUMPS = 10;      // 細かく読むのは、はじめの10回まで（分析に時間がかかりすぎないように）
   const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
 
   // 残す点（名前と、骨格の部品での番号）。L・R は、映っている本人の左・右。
@@ -50,7 +52,9 @@ const Analysis = (() => {
   // ジャンプ。足が床から離れた高さを、身長の何%かで見る
   const JUMP_MIN = 3;         // これより低いものは、読み方のずれと見分けられないので言わない
   const OFF_FLOOR = 1.5;      // これより上がっている間を、足が離れている間とみなす
-  const FLOOR_REACH = 0.55;   // 床の高さを、前後この秒数の中の足の位置から決める
+  const AIR_LONGEST = 0.9;    // 床の高さを、前後この秒数の中の足の位置から決める（1m跳んでも、宙にいるのは約0.9秒）
+  const FLOOR_REACH = 0.55;   // 跳ぶ直前と着いた直後の床は、この秒数の中のまん中の値
+  const SAME_FLOOR = 3;       // 跳ぶ前と着いた後の床の高さの差。これより大きければ、ちがう所に着いたとみなす
   const GRAVITY = 981;        // cm/秒²
 
   // ----- 小さな計算 -----
@@ -82,13 +86,24 @@ const Analysis = (() => {
   }
 
   // ----- 1こまを読む -----
-  function readFrame(sample, w, h) {
-    if (!sample.p) return null;
+  function readPlaces(sample, w, h) {
     const at = {};
     POINTS.forEach(([name], i) => {
       const [x, y, v] = sample.p[i] || [0, 0, 0];
       at[name] = { x: x * w, y: y * h, v };
     });
+    return at;
+  }
+
+  /** 両足の中で、いちばん低い所。見えていなければ null */
+  function lowestFoot(at) {
+    const soles = ['heelL', 'toeL', 'heelR', 'toeR'].filter(name => at[name].v >= 0.5).map(name => at[name].y);
+    return soles.length ? max(soles) : null;
+  }
+
+  function readFrame(sample, w, h) {
+    if (!sample.p) return null;
+    const at = readPlaces(sample, w, h);
     const seen = (...names) => names.every(name => at[name].v >= SEEN);
     if (!seen('shoulderL', 'hipL') && !seen('shoulderR', 'hipR')) return null;
 
@@ -99,7 +114,7 @@ const Analysis = (() => {
     const lean = degrees(Math.atan2(shoulder.x - hip.x, hip.y - shoulder.y)); // 画面の右へ倒れると＋
     const width = distance(at.shoulderL, at.shoulderR) / trunk;
 
-    const f = { t: sample.t, at, seen, shoulder, hip, trunk, lean };
+    const f = { t: sample.t, at, seen, shoulder, hip, trunk, lean, width };
     f.view = Math.abs(lean) > LYING ? 'lying' : width >= FRONT_WIDTH ? 'front' : width <= SIDE_WIDTH ? 'side' : 'diagonal';
     if (f.view === 'front' && !seen('shoulderL', 'shoulderR', 'hipL', 'hipR')) f.view = 'diagonal';
 
@@ -115,8 +130,7 @@ const Analysis = (() => {
     f.legs = ['L', 'R'].filter(s => ['hip', 'knee', 'ankle'].every(part => at[part + s].v >= 0.5));
     f.bodyPx = bodyHeightInPicture(f);
     f.com = centerOfMass(f);
-    const soles = ['heelL', 'toeL', 'heelR', 'toeR'].filter(name => at[name].v >= 0.5).map(name => at[name].y);
-    f.sole = soles.length ? max(soles) : null; // 両足の中で、いちばん低い所
+    f.sole = lowestFoot(at);
     return f;
   }
 
@@ -218,8 +232,8 @@ const Analysis = (() => {
     return (knee.x - onLine.x) * f.leftward * (side === 'L' ? 1 : -1) / f.bodyPx * 100;
   }
 
-  /** 頭から足へ、左右の差を並べる。写真は1こま、動画は動画の中のまん中の値。still … 両足が床に着いたまま */
-  function frontRows(frames, height, isVideo, still) {
+  /** 頭から足へ、左右の差を並べる。写真は1こま、動画は動画の中のまん中の値。still … 両足が床に着いたまま、立ち座りもしていない。planted … 両足が床に着いたまま */
+  function frontRows(frames, height, isVideo, still, planted) {
     const [is, being] = isVideo ? ['でした', 'いました'] : ['です', 'います'];
     const rows = [];
     const gapRow = (label, part, small, even, uneven, withAngle) => {
@@ -242,9 +256,12 @@ const Analysis = (() => {
       rows.push(['体幹', Math.abs(lean) < SMALL_LEAN ? '体幹は、左右にほぼまっすぐです'
         : `体幹が、本人の${lean > 0 ? '左' : '右'}へ ${about(Math.abs(lean))} かたむいています`]);
     } else {
-      const leans = steady(frames.map(sideLean));
+      // 体を前へ折ると、前へのかたむきが左右のかたむきに見える。動き回る動画では、立っているこまだけを使う
+      const usual = median(frames.map(f => f.width));
+      const straight = frames.filter(f => f.width <= 1.25 * usual && (planted || isStanding(f)));
+      const leans = steady(straight.map(sideLean));
       const parts = [['左', max(leans)], ['右', -min(leans)]].filter(([, size]) => size >= SMALL_LEAN).map(([side, size]) => `本人の${side}へ 最大で${about(size)}`);
-      rows.push(['体幹', parts.length ? `体幹が、${parts.join('、')} かたむきました` : '体幹は、左右にほぼまっすぐのままでした']);
+      if (straight.length >= frames.length / 2) rows.push(['体幹', parts.length ? `体幹が、${parts.join('、')} かたむきました` : '体幹は、左右にほぼまっすぐのままでした']);
     }
     gapRow('骨盤', 'hip', SMALL_GAP, '骨盤の左右は', (low, high) => `骨盤の${low}側が、${high}側より`, true);
     if (!still) return rows; // 足が動いている間は、ひざから下の左右の差に意味がない
@@ -393,6 +410,8 @@ const Analysis = (() => {
         t: f.t,
         up: mean(s => f.at['ankle' + s].y - f.at['hip' + s].y),
         shin: mean(s => distance(f.at['knee' + s], f.at['ankle' + s])),
+        foot: { x: mean(s => f.at['ankle' + s].x), y: mean(s => f.at['ankle' + s].y) },
+        body: f.bodyPx,
       };
     });
     if (points.length < 5) return { stands: [], midway: false };
@@ -425,70 +444,128 @@ const Analysis = (() => {
         sat = c.down;
         while (sat < until && up[sat] > after + SETTLED) sat++;
       }
-      return { start: points[start].t, stood: points[stood].t, sat: sat === null ? null : points[sat].t };
+      // いすから立つ間は、足の場所が変わらず、0.3秒より速くは立てない。そうでなければ、走った・跳んだなど、ほかの動き
+      const planted = distance(points[start].foot, points[stood].foot) < 0.15 * points[stood].body;
+      const sure = planted && points[stood].t - points[start].t > 0.25;
+      return { start: points[start].t, stood: points[stood].t, sat: sat === null ? null : points[sat].t, sure };
     });
     return { stands, midway: !standing && up[up.length - 1] - seat > MIDWAY_RISE };
   }
 
   /**
    * ジャンプを探す。両足のいちばん低い所が、跳ぶ前と着いた後の床の高さから、どれだけ上がったかを見る。
-   * 片足だけ上げた・台に上がった・カメラがゆれた・歩いて遠ざかった、とは区別する
+   * 片足だけ上げた・台に上がった・歩いて遠ざかった・着いた後によろけた、とは区別する。
+   * 宙では体を折って胴が短く映ることがあるので、足と腰の高さだけを、すべてのこまで追う。
+   * percent … 高さ（身長の%）。確かに言えないときは null で、why にその理由
    */
-  function findJumps(frames, height) {
-    const points = frames.filter(f => f.sole !== null && f.view !== 'lying');
-    const near = (t, reach) => points.filter(p => Math.abs(p.t - t) <= reach);
-    const rise = points.map(p => {
-      const around = near(p.t, FLOOR_REACH);
-      const before = max(around.filter(q => q.t <= p.t).map(q => q.sole));
-      const after = max(around.filter(q => q.t >= p.t).map(q => q.sole));
-      return (Math.min(before, after) - p.sole) / p.bodyPx * 100;
+  function findJumps(samples, frames, w, h, height) {
+    const points = samples.map(s => {
+      const at = s.p && readPlaces(s, w, h);
+      const sole = at ? lowestFoot(at) : null;
+      return sole === null ? { t: s.t, sole } : { t: s.t, sole, hip: middle(at.hipL, at.hipR).y };
+    });
+    const read = points.filter(p => p.sole !== null);
+    const standing = frames.filter(f => f.sole !== null && isStanding(f));
+    if (!standing.length) return [];
+
+    const rise = read.map(p => { // 画素
+      const before = max(read.filter(q => q.t <= p.t && q.t >= p.t - AIR_LONGEST).map(q => q.sole));
+      const after = max(read.filter(q => q.t >= p.t && q.t <= p.t + AIR_LONGEST).map(q => q.sole));
+      return Math.min(before, after) - p.sole;
     });
 
     const jumps = [];
-    for (let i = 0; i < points.length; i++) {
-      if (rise[i] <= OFF_FLOOR) continue;
+    for (let i = 0; i < read.length; i++) {
+      // 体の大きさと、立っている時の腰の高さは、跳ぶ前の立ち姿から決める
+      const upright = standing.filter(f => f.t <= read[i].t && f.t >= read[i].t - 3);
+      const base = upright.length ? upright : standing;
+      const body = median(base.map(f => f.bodyPx));
+      const stance = median(base.map(f => f.sole - f.hip.y));
+      const off = n => rise[n] / body * 100 > OFF_FLOOR;
+      if (!off(i)) continue;
       const first = i;
-      while (i + 1 < points.length && rise[i + 1] > OFF_FLOOR) i++;
-      const air = points.slice(first, i + 1);
-      const onFloor = points.filter((_, n) => rise[n] <= OFF_FLOOR);
-      const before = onFloor.filter(p => p.t < air[0].t && p.t >= air[0].t - FLOOR_REACH);
-      const after = onFloor.filter(p => p.t > points[i].t && p.t <= points[i].t + FLOOR_REACH);
-      if (!before.length || !after.length) continue;
+      while (i + 1 < read.length && off(i + 1)) i++;
+      const air = read.slice(first, i + 1);
+      const from = read[first - 1];
+      const to = read[i + 1];
+      if (!from || !to || to.t - from.t > AIR_LONGEST + 0.3) continue;
 
-      const from = before[before.length - 1];
-      const to = after[0];
-      const floor = [median(before.map(p => p.sole)), median(after.map(p => p.sole))];
-      const body = median(near(air[0].t, 2).map(p => p.bodyPx));
-      const floorAt = t => floor[0] + (floor[1] - floor[0]) * (t - from.t) / (to.t - from.t);
-      const lifted = max(air.map(p => floorAt(p.t) - p.sole));
-      const percent = lifted / body * 100;
+      const floorBefore = median(read.slice(0, first).filter((p, n) => !off(n) && p.t >= from.t - FLOOR_REACH).map(p => p.sole));
+      const floorAfter = median(read.slice(i + 1).filter((p, n) => !off(i + 1 + n) && p.t <= to.t + FLOOR_REACH).map(p => p.sole));
+      const floorAt = t => floorBefore + (floorAfter - floorBefore) * (t - from.t) / (to.t - from.t);
+      const lift = p => (floorAt(p.t) - p.sole) / body * 100;
+      const top = air.reduce((a, b) => lift(b) > lift(a) ? b : a);
+      const percent = lift(top);
       if (percent < JUMP_MIN) continue;
 
-      // 足だけを持ち上げたのなら、肩は上がらない
-      const shoulder = (from.shoulder.y + to.shoulder.y) / 2 - min(air.map(p => p.shoulder.y));
-      if (shoulder < 0.4 * lifted) continue;
-      // その高さを跳ぶのにかかる秒数と、大きくちがうもの（カメラのゆれなど）は数えない
-      const needed = 2 * Math.sqrt(2 * percent / 100 * (height || 160) / GRAVITY);
-      if (points[i].t - air[0].t > 1.5 * needed + 0.1 || to.t - from.t < 0.5 * needed) continue;
-      jumps.push({ from: from.t, to: to.t, percent });
+      // 床をける時は、脚が伸びている。しゃがんだまま・手をついたままの動きは、ジャンプではない
+      if (max([from, air[0]].map(p => p.sole - p.hip)) < 0.75 * stance) continue;
+      // 足だけを引き上げたのなら、腰は上がらない
+      const hipRise = max(air.map(p => floorAt(p.t) - stance - p.hip)) / body * 100;
+      if (hipRise < 0.4 * percent) continue;
+      // 宙にいた秒数からも、高さが分かる（落ちる速さは、だれでも同じ）
+      const byTime = seconds => GRAVITY * seconds ** 2 / 8 / (height || 160) * 100;
+      const least = byTime(air[air.length - 1].t - air[0].t);
+      const most = byTime(to.t - from.t);
+      // 着いた時は足の点が細かくゆれるので、床から少し上（level）を通りすぎた時刻で計る
+      const level = Math.min(4, percent / 2);
+      const track = [from, ...air, to];
+      const highest = track.indexOf(top);
+      const crossing = (low, high) => low.t + (high.t - low.t) * Math.min(1, Math.max(0, (level - lift(low)) / (lift(high) - lift(low) || 1)));
+      let up = highest;
+      while (up > 0 && lift(track[up - 1]) > level) up--;
+      let down = highest;
+      while (down < track.length - 1 && lift(track[down + 1]) > level) down++;
+      const start = up ? crossing(track[up - 1], track[up]) : from.t;
+      const end = down < track.length - 1 ? crossing(track[down + 1], track[down]) : to.t;
+      const expected = level + byTime(end - start);
+      const moved = Math.abs(floorAfter - floorBefore) / body * 100 > SAME_FLOOR;
+      // 足の高さが足りないのは、撮る人が端末を上へ動かしたとき。腰が上がりすぎるのは、体の大きさを読みちがえたとき
+      const offTime = percent < expected - Math.max(2.5, 0.15 * expected) || hipRise > (1.2 * most + 6) * (height ? 1 : 1.4);
+      if (!moved && (least > 2 * hipRise + 3 || hipRise > 2 * most + 6)) continue;
+      if ((moved || offTime) && percent < 2 * JUMP_MIN) continue; // 低くて話も合わないのは、腕を振った時のゆれなど
+
+      let why = null;
+      const lost = points.some(p => p.sole === null && p.t > from.t && p.t < to.t);
+      const wave = air.some((p, n) => n && (p.t <= top.t ? lift(air[n - 1]) - lift(p) : lift(p) - lift(air[n - 1])) > 4);
+      if (moved) why = '着いた所が、跳んだ所とちがうため';
+      else if (lost || wave) why = '跳んでいる間の足を、はっきり読めなかったため';
+      else if (offTime) why = '宙にいた時間から計算した高さと合わないため';
+      jumps.push({ from: from.t, to: to.t, top: top.t, floorAt, percent: why ? null : percent, why });
     }
     return jumps;
   }
 
   function jumpRows(jumps, height) {
     if (!jumps.length) return [];
-    return [
-      ['ジャンプ', `${jumps.length}回、跳びました`],
-      ['ジャンプ', `足が床から離れた高さは、${eachTime(jumps.map(j => lengthText(j.percent, height)))} でした`],
-    ];
+    const rows = [['ジャンプ', `${jumps.length}回、跳びました`]];
+    const known = jumps.filter(j => !j.why);
+    if (known.length) {
+      const heights = jumps.map(j => j.why ? '出していません' : lengthText(j.percent, height));
+      const places = jumps.map((j, i) => j.why ? heights[i] : `${heights[i]}（${seconds(j.top)}の所）`);
+      rows.push(['ジャンプ', jumps.length === 1
+        ? `足の裏が、床から ${heights[0]} の高さまで上がりました（いちばん高いのは、動画の ${seconds(jumps[0].top)}の所）`
+        : `足の裏が、床から上がった高さは、${eachTime(places)} でした`]);
+    }
+    [...new Set(jumps.map(j => j.why).filter(Boolean))].forEach(why => rows.push(['ジャンプ', known.length
+      ? `高さを出していない回があるのは、${why}です` : `高さは、出していません。${why}です`]));
+    return rows;
   }
 
+  function jumpNotes(jumps) {
+    if (!jumps.length) return [];
+    return jumps.some(j => !j.why)
+      ? ['ジャンプの高さは、床に着いていた時の足の裏から、いちばん高く上がった時の足の裏（低いほうの足）までです。ひざを曲げて足を引き上げた分も入ります。']
+      : ['ジャンプの高さは、端末を動かさずに撮り、その場で真上に跳んで、同じ所に両足で着くと出せます。'];
+  }
+
+  /** 立ち座り。数がまちがっているかもしれないときは、何も言わない */
   function standRows(frames, jumps) {
     const counted = countStands(frames);
     // 跳ぶ前と着いた後の、かがんで伸びる動きは、立ち上がりに入れない
     const stands = counted.stands.filter(s => !jumps.some(j => s.start < j.to + 1 && s.stood > j.from - 0.5));
     const midway = counted.midway && !jumps.length;
-    if (!stands.length) return [];
+    if (!stands.length || !stands.every(s => s.sure)) return [];
     const rows = [['立ち座り', `${stands.length}回、立ち上がりました${midway ? '。このほか、途中まで上がった所で終わっています' : ''}`]];
     const last = stands[stands.length - 1];
     if (stands.length > 1 && last.sat !== null) {
@@ -528,6 +605,7 @@ const Analysis = (() => {
     const rows = [];
     if (at) rows.push(row(usable[0].view === 'front' ? '左右' : '前後', spread(usable.map((f, i) => (f.com.x - at(f).x) / body[i] * 100))));
     if (jumped) return rows; // 足を基準にした上下の動きは、跳んだ高さとまちがえやすい
+    if (!at && usable.filter(isStanding).length < 0.9 * usable.length) return rows; // しゃがむ・手をつくなどの動きでは、体の大きさが正しく分からない
     const ground = f => at ? at(f).y : Math.max(f.at.ankleL.y, f.at.ankleR.y);
     rows.push(row('上下', spread(usable.map((f, i) => (ground(f) - f.com.y) / body[i] * 100))));
     return rows;
@@ -538,7 +616,7 @@ const Analysis = (() => {
     const feet = groundedFeet(frames);
     const rows = [];
     if (view === 'front') {
-      rows.push(...frontRows(frames, height, true, feet.still && !moved));
+      rows.push(...frontRows(frames, height, true, feet.still && !moved, feet.still));
     } else {
       ['L', 'R'].forEach(side => {
         const facing = frames.filter(f => f.near === side);
@@ -556,6 +634,13 @@ const Analysis = (() => {
     return [`${from}から写っていた 約${seconds(frames.length / SAMPLES_PER_SEC)}の間`];
   }
 
+  /** 0.1秒ごとのこまに、跳んでいる間の細かいこまを足して、時間の順に並べる */
+  function withFine(data, inside) {
+    if (!data.fine || !inside.length) return inside;
+    const [from, to] = [inside[0].t, inside[inside.length - 1].t];
+    return inside.concat(data.fine.filter(s => s.t > from && s.t < to)).sort((a, b) => a.t - b.t);
+  }
+
   function describeVideo(data, range, height) {
     const [from, to] = range || [0, data.duration];
     const rows = range ? [['計った所', `動画の ${seconds(from)}の所から ${seconds(to)}の所まで、${seconds(to - from)}間です`]] : [];
@@ -571,7 +656,8 @@ const Analysis = (() => {
     if (frames.length < inside.length * 0.9) {
       notes.push(`体を読み取れたのは、${seconds(to - from)}のうち約${seconds((to - from) * frames.length / inside.length)}です。`);
     }
-    const jumps = findJumps(frames, height);
+    const jumps = findJumps(withFine(data, inside), frames, data.w, data.h, height);
+    notes.push(...jumpNotes(jumps));
     const did = [...jumpRows(jumps, height), ...standRows(frames, jumps)];
     rows.unshift(...did); // 何をしたかを、いちばん上に
 
@@ -633,12 +719,43 @@ const Analysis = (() => {
     ctx.restore();
   }
 
+  /** 動画のすべてのこまと、見つけたジャンプ。描くたびに計算し直さないよう、覚えておく */
+  const seenJumps = new WeakMap();
+  function jumpsIn(data, height) {
+    const known = seenJumps.get(data);
+    if (known && known.height === height) return known;
+    const all = withFine(data, data.samples);
+    const frames = data.samples.map(s => readFrame(s, data.w, data.h)).filter(Boolean);
+    const found = { height, all, jumps: data.kind === 'video' ? findJumps(all, frames, data.w, data.h, height) : [] };
+    seenJumps.set(data, found);
+    return found;
+  }
+
+  /** 高さを出したジャンプで、宙にいる間、床の高さの線と、そこから足の裏までの矢印を引く */
+  function drawJump(ctx, data, { all, jumps }, t, w, h, size) {
+    const jump = jumps.find(j => t > j.from && t < j.to);
+    const now = sampleAt(all, t);
+    if (!jump || jump.why || !now.p) return;
+    const at = readPlaces(now, w, h);
+    const sole = lowestFoot(at);
+    const floor = jump.floorAt(t) / data.h * h;
+    if (sole === null || floor - sole < size * 2) return;
+    const x = middle(at.ankleL, at.ankleR).x;
+    const path = new Path2D();
+    path.moveTo(x - w * 0.2, floor); path.lineTo(x + w * 0.2, floor); // 床
+    path.moveTo(x - w * 0.06, sole); path.lineTo(x + w * 0.06, sole); // 足の裏
+    path.moveTo(x, floor); path.lineTo(x, sole);
+    [['#fff', 1.7], [UPRIGHT_COLOR, 1]].forEach(([color, width]) => { ctx.strokeStyle = color; ctx.lineWidth = size * width; ctx.stroke(path); });
+  }
+
   /** 測った点を線でつないで人の形にし、重心の目安といっしょに絵の上へ描く */
-  function drawPoints(ctx, data, t, w, h) {
+  function drawPoints(ctx, data, t, w, h, height = null) {
     if (!data.samples) return;
-    const f = readFrame(sampleAt(data.samples, t), w, h);
+    const found = jumpsIn(data, height);
+    const f = readFrame(sampleAt(found.all, t), w, h);
     if (!f) return;
     const size = Math.max(4, Math.max(w, h) / 160);
+    drawJump(ctx, data, found, t, w, h, size);
     const visible = name => f.at[name].v >= 0.5;
 
     const bones = []; // [色, 線の形]
@@ -711,9 +828,13 @@ const Analysis = (() => {
       await made.initialize();
       pose = made;
     }
-    // 前に調べたものの影響を残さない。同じ写真・動画なら、いつ調べても同じ結果にするため
+    startOver();
+  }
+
+  /** 前に調べたものの影響を残さない。同じ写真・動画なら、いつ調べても同じ結果にするため */
+  function startOver() {
     pose.reset();
-    clock += 10000;
+    clock += 100000;
   }
 
   async function readPoints(canvas, t) {
@@ -780,6 +901,25 @@ const Analysis = (() => {
     }
   }
 
+  /** 跳んだ所だけ、こまを細かく読み直す。いつ床を離れ、いつ着いたかを、はっきりさせるため */
+  async function measureJumps(samples, { width, height }, read, onProgress) {
+    const frames = samples.map(s => readFrame(s, width, height)).filter(Boolean);
+    const fine = [];
+    const jumps = findJumps(samples, frames, width, height, null).slice(0, FINE_JUMPS);
+    for (const [i, jump] of jumps.entries()) {
+      onProgress(i / jumps.length);
+      startOver();
+      for (let n = Math.ceil((jump.from - 0.2) * FINE_PER_SEC); n <= (jump.to + 0.1) * FINE_PER_SEC; n++) {
+        const t = Number((n / FINE_PER_SEC).toFixed(3));
+        if (t < 0 || t > samples[samples.length - 1].t) continue;
+        const sample = await read(t);
+        // 0.1秒ごとのこまと重なる所と、前のジャンプと重なる所は、足さない
+        if (n % (FINE_PER_SEC / SAMPLES_PER_SEC) && !fine.some(s => s.t >= t)) fine.push(sample);
+      }
+    }
+    return fine;
+  }
+
   async function measureVideo(blob, signal, onProgress, hold) {
     const url = URL.createObjectURL(blob);
     const video = document.createElement('video');
@@ -808,9 +948,18 @@ const Analysis = (() => {
         await sought;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         samples.push(await readPoints(canvas, t));
-        if (onProgress) onProgress((i + 1) / count);
+        if (onProgress) onProgress((i + 1) / count * 0.9);
       }
-      return { version: VERSION, kind: 'video', w: canvas.width, h: canvas.height, duration, samples };
+      const fine = await measureJumps(samples, canvas, async t => {
+        while (hold && hold()) await new Promise(r => setTimeout(r, 300));
+        stopIf(signal);
+        const sought = waitFor(video, 'seeked');
+        video.currentTime = Math.min(t + 0.001, duration);
+        await sought;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return readPoints(canvas, t);
+      }, ratio => onProgress && onProgress(0.9 + ratio * 0.1));
+      return { version: VERSION, kind: 'video', w: canvas.width, h: canvas.height, duration, samples, ...(fine.length && { fine }) };
     } finally {
       video.removeAttribute('src');
       video.load();
