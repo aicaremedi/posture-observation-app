@@ -100,7 +100,7 @@ body {
 }
 .home-step .icon { font-size: 1.7rem; line-height: 1; }
 .home-step small { display: block; margin-top: 2px; font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
-.home-step.analyze { background: #0f766e; border-color: #0f766e; }
+.home-step.records { background: #0f766e; border-color: #0f766e; }
 .home-user > span:first-child { filter: brightness(0) invert(1); }
 .home-account { align-self: center; min-height: 44px; padding: 8px 20px; border: none; background: none; color: #fff; font-size: 0.88rem; font-weight: 600; opacity: 0.85; text-decoration: underline; cursor: pointer; }
 .home-tile:active, .home-step:active, .home-user:active { transform: scale(0.98); }
@@ -358,14 +358,18 @@ body {
   gap: 12px;
 }
 .history-list > * { width: 100%; max-width: 640px; margin: 0 auto; flex-shrink: 0; }
-.list-action {
+.list-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.list-actions button {
   min-height: 52px;
+  padding: 8px 10px;
   border: 2px dashed var(--primary);
   border-radius: 12px;
   background: #fff;
   color: var(--primary);
-  font-size: 0.95rem;
+  font-size: 0.86rem;
   font-weight: 700;
+  line-height: 1.45;
+  word-break: auto-phrase;
   cursor: pointer;
 }
 .list-note { font-size: 0.85rem; color: var(--gray-600); text-align: center; }
@@ -921,8 +925,7 @@ body {
       <button class="home-tile video" onclick="startSimpleCapture('video')"><span class="icon">🎥</span>動画を撮る</button>
     </div>
     <button class="pending-bar" id="pendingBar" onclick="sendPending(true)"></button>
-    <button class="home-step analyze" onclick="openRecords('analyze')"><span class="icon">🔍</span><span>分析する<small>撮った写真や動画から。コメントもここ</small></span></button>
-    <button class="home-step" onclick="openRecords('all')"><span class="icon">📁</span><span>記録を見る<small>前との比べ・体重もここ</small></span></button>
+    <button class="home-step records" onclick="openRecords()"><span class="icon">📁</span><span>記録と分析を見る<small>数字・コメント・前との比べ・体重</small></span></button>
     <button class="home-step" onclick="openShare()"><span class="icon">🤝</span><span>共有する<small>ご本人・ご家族・ほかの事業所</small></span></button>
     <button class="home-account" onclick="openAccountModal()">アカウント</button>
   </div>
@@ -984,7 +987,7 @@ body {
   <button class="result-copy" id="resultCopy" onclick="downloadResult()">端末の中にも、写しを残す</button>
 </div>
 
-<!-- ===== 記録の一覧（分析する・記録を見る） ===== -->
+<!-- ===== 記録の一覧 ===== -->
 <div id="historyScreen" class="screen">
   <div class="screen-header">
     <button class="back-btn" onclick="showScreen('homeScreen')">← 戻る</button>
@@ -2760,13 +2763,11 @@ const compareSelection = new Set();
 const thumbnails = {};
 const THUMBNAILS_SHOWN = 24; // 小さな絵を保存先から読むのは、新しいものだけ
 
-function openRecords(mode) {
+function openRecords() {
   requireUser(async () => {
-    const current = records = { mode, user: getCurrentUser().name, cloud: null, sent: [], offline: false, loading: true, items: [], measures: [] };
+    const current = records = { user: getCurrentUser().name, cloud: null, sent: [], offline: false, loading: true, items: [], measures: [] };
     compareSelection.clear();
-    document.getElementById('historyTitle').innerHTML =
-      `${mode === 'analyze' ? '分析する' : '記録を見る'}<small>${escapeHtml(current.user)} さん</small>`;
-    document.getElementById('compareBar').style.display = mode === 'analyze' ? 'none' : '';
+    document.getElementById('historyTitle').innerHTML = `記録と分析<small>${escapeHtml(current.user)} さん</small>`;
     showScreen('historyScreen');
     await refreshRecords();
     try {
@@ -2878,15 +2879,17 @@ const hasMedia = item => !!(item.local || item.cloudId);
 const isAnalyzed = item => !!(item.analysis && item.analysis.version > 0);
 
 function renderRecords() {
-  const { mode, items, measures, offline, loading } = records;
+  const { items, measures, offline, loading } = records;
   const list = document.getElementById('historyList');
   list.innerHTML = '';
 
-  const action = document.createElement('button');
-  action.className = 'list-action';
-  action.textContent = mode === 'analyze' ? '📂 端末に入っている写真・動画を使う' : '＋ 体重や、手で計った結果を書き足す';
-  action.onclick = mode === 'analyze' ? () => document.getElementById('importInput').click() : openMeasureForm;
-  list.appendChild(action);
+  const actions = document.createElement('div');
+  actions.className = 'list-actions';
+  [
+    ['📂 端末に入っている写真・動画を使う', () => document.getElementById('importInput').click()],
+    ['＋ 体重や、手で計った結果を書き足す', openMeasureForm],
+  ].forEach(([text, onclick]) => actions.appendChild(Object.assign(document.createElement('button'), { textContent: text, onclick })));
+  list.appendChild(actions);
 
   if (loading || offline) {
     const note = document.createElement('div');
@@ -2895,8 +2898,8 @@ function renderRecords() {
     list.appendChild(note);
   }
 
-  const entries = items.filter(i => mode === 'all' || hasMedia(i)).map(item => ({ time: item.time, card: () => recordCard(item, mode) }));
-  if (mode === 'all') measures.forEach(m => entries.push({ time: Date.parse(m.at), card: () => measureCard(m) }));
+  const entries = items.map(item => ({ time: item.time, card: () => recordCard(item) }));
+  measures.forEach(m => entries.push({ time: Date.parse(m.at), card: () => measureCard(m) }));
   entries.sort((a, b) => b.time - a.time).forEach(e => list.appendChild(e.card()));
   if (!entries.length && !loading) {
     list.insertAdjacentHTML('beforeend', '<div class="history-empty">まだ記録がありません。<br>写真か動画を撮って保存すると、ここに出ます。</div>');
@@ -2911,7 +2914,7 @@ function showThumbnails() {
   });
 }
 
-function recordCard(item, mode) {
+function recordCard(item) {
   const card = document.createElement('div');
   card.className = 'history-card';
 
@@ -2941,7 +2944,7 @@ function recordCard(item, mode) {
   open.append(thumb, info);
   card.appendChild(open);
 
-  if (mode === 'all' && hasMedia(item)) {
+  if (hasMedia(item)) {
     const label = document.createElement('label');
     label.className = 'compare-pick';
     const check = document.createElement('input');
@@ -3165,14 +3168,14 @@ function closeWork() {
   const { from } = work;
   if (!leaveWork()) return;
   if (from === 'camera') { showScreen('homeScreen'); return; }
-  if (from === 'import') { openRecords('analyze'); return; }
+  if (from === 'import') { openRecords(); return; }
   showScreen('historyScreen');
   refreshRecords();
 }
 
 /** 保存したばかりのものを、一覧を通らずに開く */
 function openTaken(record, from) {
-  records = { mode: 'all', user: record.user, cloud: null, sent: [], offline: false, loading: false, items: [], measures: [] };
+  records = { user: record.user, cloud: null, sent: [], offline: false, loading: false, items: [], measures: [] };
   Object.assign(records, mergeRecords([record], null, [], []));
   openWork(records.items[0], from);
 }
@@ -3183,7 +3186,6 @@ function takeAnother() {
 
 async function removeLocalRecord() {
   const { item, user } = work;
-  const { mode } = records;
   const { uploaded } = (await dbGetAll()).find(r => r.id === item.local.id) || item.local;
   const warning = uploaded
     ? 'この端末から消しますか？\n（保存先に送った分は残ります）'
@@ -3197,7 +3199,7 @@ async function removeLocalRecord() {
     }
   }
   work = null;
-  openRecords(mode);
+  openRecords();
 }
 
 // ----- 写真・動画 -----
