@@ -749,7 +749,7 @@ body {
   padding: 14px;
 }
 .report-section h3 { font-size: 1rem; margin-bottom: 10px; }
-.report-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.report-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .report-modes button {
   border: 2px solid var(--gray-200);
   border-radius: 10px;
@@ -763,6 +763,8 @@ body {
 }
 .report-modes button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .report-hint { font-size: 0.82rem; color: var(--gray-600); margin-top: 10px; line-height: 1.6; }
+.report-lines { margin: 14px 0; padding: 12px 0; border: solid var(--gray-200); border-width: 1px 0; }
+.report-lines h4 { font-size: 0.92rem; margin-bottom: 8px; }
 .report-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
 .report-pick {
   position: relative;
@@ -2379,7 +2381,7 @@ const REPORT_KINDS = {
   advice: { title: '💬 セラピストのコメント', name: 'コメント', unit: '件' },
   measure: { title: '📊 測定値', name: '測定値', unit: '件' },
 };
-const REPORT_MODES = { none: '載せない', pick: '選んで載せる', auto: '新しいものを自動で' };
+const REPORT_MODES = { none: '載せない', pick: '選んで載せる' };
 const REPORT_PHOTO_PAGE = 12;
 const THUMBNAILS_PER_CALL = 6;
 
@@ -2401,8 +2403,7 @@ async function openReportSettings() {
     saveLocalUsers(getLocalUsers().map(u => u.name === user.name ? { ...u, token: info.token } : u));
     if (report !== current) return;
     Object.assign(report, {
-      ready: true, settings: info.settings, items: info.items,
-      autoCount: info.autoCount, pickMax: info.pickMax,
+      ready: true, settings: info.settings, items: info.items, pickMax: info.pickMax,
       saved: JSON.stringify(info.settings),
     });
     let unsent = 0;
@@ -2450,8 +2451,6 @@ function renderReportSection(kind) {
   hint.className = 'report-hint';
   if (mode === 'none') {
     hint.textContent = `${name}は、ご家族には見えません。`;
-  } else if (mode === 'auto') {
-    hint.textContent = `新しい順に${report.autoCount[kind]}${unit}が、いつも載ります。これから保存するものも、確かめる前にそのまま見えます。`;
   } else if (items.length === 0) {
     hint.textContent = `保存先に、この方の${name}はまだありません。`;
   } else {
@@ -2460,8 +2459,29 @@ function renderReportSection(kind) {
   section.appendChild(hint);
   if (mode !== 'pick' || items.length === 0) return;
 
-  if (kind === 'photo') renderReportPhotos(section);
-  else renderReportRows(section, kind);
+  if (kind === 'photo') {
+    section.insertBefore(reportLinesChoice(), hint);
+    renderReportPhotos(section);
+  } else {
+    renderReportRows(section, kind);
+  }
+}
+
+/** 載せる写真に、体の線を出すか */
+function reportLinesChoice() {
+  const box = document.createElement('div');
+  box.className = 'report-lines';
+  const show = () => {
+    const on = report.settings.photo.lines;
+    box.innerHTML = `<h4>写真に、体の線を出しますか</h4>
+      <div class="report-modes"><button aria-pressed="${on}">出す</button><button aria-pressed="${!on}">出さない</button></div>
+      <div class="report-hint">${on ? '分析した写真に、体の線が出ます。ご家族は、線を消して見ることもできます。' : 'ご家族には、写真だけが見えます。'}</div>`;
+    box.querySelectorAll('button').forEach((btn, i) => {
+      btn.onclick = () => { report.settings.photo.lines = i === 0; show(); updateReportBar(); };
+    });
+  };
+  show();
+  return box;
 }
 
 function reportPickButton(kind, item, inner) {
@@ -2500,7 +2520,7 @@ function renderReportPhotos(section) {
       tile.className = 'report-photo';
       tile.appendChild(reportPickButton('photo', item,
         `<span class="thumb" data-key="${escapeHtml(item.key)}">🖼</span>` +
-        `<div class="when">${escapeHtml(item.date)}<br>${escapeHtml(item.category)}</div>`));
+        `<div class="when">${escapeHtml(item.date)}<br>${escapeHtml(item.category)}${item.points ? '' : '・分析なし'}</div>`));
       const zoom = document.createElement('button');
       zoom.className = 'zoom';
       zoom.textContent = '大きく見る';
@@ -2589,9 +2609,10 @@ function updateReportBar() {
   if (!ready) return;
 
   const parts = Object.entries(REPORT_KINDS).map(([kind, { name, unit }]) => {
-    const { mode, picked } = report.settings[kind];
-    if (mode === 'auto') return `${name}は新しい${report.autoCount[kind]}${unit}`;
-    return mode === 'pick' && picked.length ? `${name}${picked.length}${unit}` : '';
+    const { mode, picked, lines } = report.settings[kind];
+    if (mode !== 'pick' || !picked.length) return '';
+    const drawn = lines && report.items[kind].some(item => item.points && picked.includes(item.key));
+    return `${name}${picked.length}${unit}${drawn ? '（体の線つき）' : ''}`;
   }).filter(Boolean);
   document.getElementById('reportSummary').textContent = parts.length
     ? `載せるもの：${parts.join('、')}`
