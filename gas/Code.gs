@@ -22,6 +22,7 @@ const VIDEO_RETENTION_DAYS = 365;
 const VIDEO_MIME_TYPES = ['video/webm', 'video/mp4', 'video/quicktime'];
 const MAX_VIEW_BYTES = 30 * 1024 * 1024;
 const SYSTEM_SS_NAME = '_システム管理';
+const APP_URL = 'https://aicaremedi.github.io/posture-observation-app/';
 const AUTO_ANALYSIS_COLUMN = 15; // 法人シートの列
 const FRAME_RATE_COLUMN = 16;
 const TOKEN_SALT = 'posture-app-token-v2';
@@ -1172,8 +1173,7 @@ function apiGetSharedFile(p, ctx) {
 const REPORT_SETTINGS_HEADER = '評価表に載せるもの';
 const REPORT_SETTINGS_COLUMN = 4;
 const REPORT_KINDS = ['photo', 'analysis', 'advice', 'measure'];
-const REPORT_MODES = ['none', 'pick', 'auto']; // 載せない / 選んだものだけ / 新しいものを自動で
-const REPORT_AUTO_COUNT = { photo: 6, analysis: 6, advice: 10, measure: 10 };
+const REPORT_MODES = ['none', 'pick']; // 載せない / 選んだものだけ
 const REPORT_PICK_MAX = { photo: 6, analysis: 30, advice: 30, measure: 30 };
 // 載せる元のシートと、見せる列、見分けに使う列
 const REPORT_SHEETS = {
@@ -1198,18 +1198,24 @@ function parseReportSettings(source) {
       picked: Array.isArray(s.picked) ? s.picked.map(String) : []
     };
   });
+  settings.photo.lines = !saved.photo || saved.photo.lines !== false; // 写真に体の線を出すか。はじめは出す
   return settings;
 }
 
 /** 載せる候補を新しい順に返す */
 function reportItems(facilityFolder, user, kind) {
   if (kind === 'photo') {
-    return allRecordsIn(facilityFolder, user)
+    const records = allRecordsIn(facilityFolder, user);
+    const points = {};
+    records.forEach(function(r) { if (r.mimeType === 'application/json') points[r.name] = r.id; });
+    return records
       .filter(function(r) { return r.mimeType === 'image/png' || r.mimeType === 'image/jpeg'; })
       .map(function(r) {
         const taken = takenAt(r);
         return {
           key: r.id, name: r.name, category: r.category, mimeType: r.mimeType, time: taken.getTime(),
+          // 体の点の位置（分析した写真だけにある）。印を書いた写真は、元の写真のものを使う
+          points: points[r.name.replace(/(_助言\d+)?\.[a-z0-9]+$/i, '_skeleton.json')] || '',
           date: Utilities.formatDate(taken, 'Asia/Tokyo', 'yyyy/M/d H:mm')
         };
       })
@@ -1236,9 +1242,7 @@ function takenAt(record) {
 
 function chooseReportItems(facilityFolder, user, kind, setting) {
   if (setting.mode === 'none') return [];
-  const items = reportItems(facilityFolder, user, kind);
-  if (setting.mode === 'auto') return items.slice(0, REPORT_AUTO_COUNT[kind]);
-  return items
+  return reportItems(facilityFolder, user, kind)
     .filter(function(item) { return setting.picked.indexOf(item.key) >= 0; })
     .slice(0, REPORT_PICK_MAX[kind]);
 }
@@ -1269,7 +1273,7 @@ function apiGetReportInfo(p, ctx) {
       return i < REPORT_LIST_MAX || picked.indexOf(item.key) >= 0;
     });
   });
-  return { status: 'ok', token: String(row.values[1]), settings: settings, items: items, autoCount: REPORT_AUTO_COUNT, pickMax: REPORT_PICK_MAX };
+  return { status: 'ok', token: String(row.values[1]), settings: settings, items: items, pickMax: REPORT_PICK_MAX };
 }
 
 function apiSaveReportSettings(p, ctx) {
@@ -1308,6 +1312,31 @@ function apiGetThumbnails(p, ctx) {
 
 // ===== 評価表ページ（家族・ケアマネ閲覧用） =====
 
+/** 写真の上に線を描くための、体の点の位置。分析していない写真や、読めないときは null */
+function photoPoints(item) {
+  if (!item.points) return null;
+  try {
+    const data = JSON.parse(DriveApp.getFileById(item.points).getBlob().getDataAsString());
+    if (!data.version || !data.samples[0].p) return null;
+    return { kind: 'image', w: Number(data.w), h: Number(data.h), samples: [data.samples[0]] };
+  } catch (err) {
+    return null;
+  }
+}
+
+/** 評価表の写真に線を描く。アプリと同じ部品（analysis.js）で描くので、アプリの画面と同じ線になる。読み込めなければ写真だけを見せる */
+function reportLinesScript(points) {
+  return '<script src="' + APP_URL + 'analysis.js"></script><script>(function(){' +
+    'if(typeof Analysis==="undefined")return;' +
+    'var points=' + JSON.stringify(points).replace(/</g, '\\u003c') + ';' +
+    'var shots=document.querySelectorAll(".photo canvas");' +
+    'points.forEach(function(p,i){shots[i].width=p.w;shots[i].height=p.h;Analysis.drawPoints(shots[i].getContext("2d"),p,0,p.w,p.h);});' +
+    'var box=document.querySelector(".lines"),button=box.querySelector("button"),photos=document.querySelector(".photos");' +
+    'button.onclick=function(){button.textContent=photos.classList.toggle("plain")?"体の線を出す":"体の線を消す";};' +
+    'box.hidden=false;' +
+    '})();</script>';
+}
+
 function renderReport(fid, user, key) {
   fid = String(fid || '');
   user = String(user || '');
@@ -1336,11 +1365,14 @@ function renderReport(fid, user, key) {
   });
 
   var imgHtml = '';
+  const lines = []; // 線を出す写真の、体の点の位置（写真の順）
   chosen.photo.forEach(function(item) {
     try {
       const b64 = Utilities.base64Encode(DriveApp.getFileById(item.key).getBlob().getBytes());
-      imgHtml += '<div class="photo"><img src="data:' + item.mimeType + ';base64,' + b64 + '">' +
-        '<div class="cap">' + escapeHtml(item.category) + ' ─ ' + escapeHtml(item.date.split(' ')[0]) + '</div></div>';
+      const points = settings.photo.lines ? photoPoints(item) : null;
+      if (points) lines.push(points);
+      imgHtml += '<div class="photo"><div class="shot"><img src="data:' + item.mimeType + ';base64,' + b64 + '">' +
+        (points ? '<canvas></canvas>' : '') + '</div><div class="cap">' + escapeHtml(item.category) + ' ─ ' + escapeHtml(item.date.split(' ')[0]) + '</div></div>';
     } catch (err) { /* 1枚の失敗で全体を止めない */ }
   });
 
@@ -1353,7 +1385,11 @@ function renderReport(fid, user, key) {
   }
 
   var cards = '';
-  if (imgHtml) cards += card('📷 写真', '<div class="photos">' + imgHtml + '</div>');
+  const linesHtml = lines.length ? '<div class="lines" hidden><button>体の線を消す</button><p>線は、写真から読み取った体の形です。</p>' +
+    '<p>' + [['#2563eb', 'ご本人の左'], ['#dc2626', 'ご本人の右'], ['#facc15', '重心（目安）'], ['#ea580c', '足もとの真上']].map(function(mark) {
+      return '<span><i style="background:' + mark[0] + '"></i>' + mark[1] + '</span>';
+    }).join(' ') + '</p></div>' : '';
+  if (imgHtml) cards += card('📷 写真', linesHtml + '<div class="photos">' + imgHtml + '</div>');
   if (chosen.analysis.length) cards += card('📐 分析の結果', table(['撮った日時', '種類', '測った結果'], chosen.analysis));
   if (chosen.advice.length) cards += card('💬 セラピストのコメント', table(['日時', '種類', 'コメント'], chosen.advice));
   if (chosen.measure.length) cards += card('📊 測定値', table(['日時', '項目', '値', '補足'], chosen.measure));
@@ -1371,7 +1407,12 @@ function renderReport(fid, user, key) {
     '.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:16px;}' +
     '.card h2{font-size:1.05rem;color:#2563eb;border-bottom:2px solid #dbeafe;padding-bottom:6px;margin:0 0 12px;}' +
     '.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
+    '.shot{position:relative;}' +
     '.photo img{width:100%;border-radius:8px;display:block;}' +
+    '.photo canvas{position:absolute;inset:0;width:100%;height:100%;}.plain canvas{display:none;}' +
+    '.lines{margin-bottom:12px;font-size:.8rem;line-height:1.7;color:#4b5563;}.lines p{margin:4px 0 0;}' +
+    '.lines button{font:inherit;font-size:.95rem;font-weight:700;color:#1f2937;background:#f3f4f6;border:0;border-radius:10px;min-height:44px;padding:8px 18px;}' +
+    '.lines span{display:inline-block;margin-right:10px;}.lines i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;}' +
     '.cap{font-size:.75rem;color:#4b5563;margin-top:4px;text-align:center;}' +
     'table{width:100%;border-collapse:collapse;font-size:.85rem;}' +
     'th,td{border:1px solid #e5e7eb;padding:6px 8px;text-align:left;}th{background:#f3f4f6;}' +
@@ -1384,6 +1425,7 @@ function renderReport(fid, user, key) {
     now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate() + ' 時点</p></div>' +
     '<div class="wrap">' + cards +
     '</div><div class="footer">このページはQRコードを知っている方のみ閲覧できます</div>' +
+    (lines.length ? reportLinesScript(lines) : '') +
     '</body></html>';
 
   return HtmlService.createHtmlOutput(html)
